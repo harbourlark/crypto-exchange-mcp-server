@@ -13,6 +13,33 @@ No API keys are required. All requests go through typed exchange SDKs with zero 
 | `compare_orderbook_depth` | Measures L2 order book liquidity within a configurable bps band and estimates USD notional slippage across exchanges. |
 | `get_hyperliquid_perps` | Returns live Hyperliquid perp mark/oracle/mid prices, 1h and annualised funding rates, open interest, and 24h volume. |
 
+## Install from npm
+
+Requires Node.js 20+. No clone needed: MCP clients can start the server with `npx`.
+
+```bash
+npx -y crypto-exchange-mcp-server
+```
+
+Paste this into Claude Desktop (`claude_desktop_config.json`) or Cursor (`.cursor/mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "crypto-exchanges": {
+      "command": "npx",
+      "args": ["-y", "crypto-exchange-mcp-server"]
+    }
+  }
+}
+```
+
+Or install it globally and point your client at the `crypto-exchange-mcp-server` command:
+
+```bash
+npm install -g crypto-exchange-mcp-server
+```
+
 ## Quick start
 
 ```bash
