@@ -1,0 +1,12 @@
+{
+  "servers": {
+    "crypto-exchanges": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "crypto-exchange-mcp-server"
+      ]
+    }
+  }
+}

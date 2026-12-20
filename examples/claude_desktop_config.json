@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "crypto-exchanges": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "crypto-exchange-mcp-server"
+      ]
+    }
+  }
+}
