@@ -1,0 +1,56 @@
+{
+  "name": "crypto-exchange-mcp",
+  "version": "0.1.0",
+  "description": "Read-only Model Context Protocol (MCP) server for live crypto market data, cross-exchange quotes, L2 order book depth, and Hyperliquid perp funding rates across 10 major exchanges.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "crypto-exchange-mcp": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "start": "node dist/index.js"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "crypto",
+    "hyperliquid",
+    "binance",
+    "bybit",
+    "okx",
+    "bitget",
+    "kucoin",
+    "gateio",
+    "coinbase",
+    "kraken",
+    "htx",
+    "orderbook",
+    "funding-rate",
+    "typescript",
+    "claude",
+    "cursor"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "@siebly/hyperliquid-api": "^1.0.5",
+    "binance": "latest",
+    "bybit-api": "latest",
+    "okx-api": "latest",
+    "bitget-api": "latest",
+    "kucoin-api": "latest",
+    "gateio-api": "latest",
+    "coinbase-api": "latest",
+    "@siebly/kraken-api": "latest",
+    "@siebly/htx-api": "latest",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.0"
+  }
+}

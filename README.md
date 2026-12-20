@@ -1,0 +1,55 @@
+# crypto-exchange-mcp
+
+A read-only Model Context Protocol (MCP) server in TypeScript for live crypto market data across 10 major exchanges: **Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken, and HTX**.
+
+No API keys are required. All requests go through typed exchange SDKs with zero hardcoded API URLs.
+
+## Tools
+
+| Tool | Description |
+| --- | --- |
+| `list_exchanges` | Returns all 10 supported exchanges, market formats, and capabilities. |
+| `get_cross_exchange_quotes` | Fetches live best bid, best ask, mid price, spread (bps), and cross-exchange dispersion in parallel. |
+| `compare_orderbook_depth` | Measures L2 order book liquidity within a configurable bps band and estimates USD notional slippage across exchanges. |
+| `get_hyperliquid_perps` | Returns live Hyperliquid perp mark/oracle/mid prices, 1h and annualised funding rates, open interest, and 24h volume. |
+
+## Quick start
+
+```bash
+npm install
+npm run build
+```
+
+### Claude Desktop / Cursor MCP config
+
+```json
+{
+  "mcpServers": {
+    "crypto-exchange-mcp": {
+      "command": "node",
+      "args": ["/absolute/path/to/crypto-exchange-mcp/dist/index.js"]
+    }
+  }
+}
+```
+
+## Security note
+
+This server is strictly read-only and uses public market-data endpoints with no credentials. If you fork it to add authenticated account or order-routing tools, restrict your exchange API keys with strict IP whitelists and grant only the minimum permissions required for the capabilities you need.
+
+## Exchange SDKs used
+
+- Hyperliquid: [`@siebly/hyperliquid-api`](https://github.com/sieblyio/hyperliquid-api) ([docs](https://sieblyio.github.io/docs/hyperliquid/))
+- Binance: [`binance`](https://github.com/tiagosiebler/binance)
+- Bybit: [`bybit-api`](https://github.com/tiagosiebler/bybit-api)
+- OKX: [`okx-api`](https://github.com/tiagosiebler/okx-api)
+- Bitget: [`bitget-api`](https://github.com/tiagosiebler/bitget-api)
+- KuCoin: [`kucoin-api`](https://github.com/tiagosiebler/kucoin-api)
+- Gate.io: [`gateio-api`](https://github.com/tiagosiebler/gateio-api)
+- Coinbase: [`coinbase-api`](https://github.com/tiagosiebler/coinbase-api)
+- Kraken: [`@siebly/kraken-api`](https://github.com/sieblyio/kraken-api)
+- HTX: [`@siebly/htx-api`](https://github.com/sieblyio/htx-api)
+
+## License
+
+MIT
