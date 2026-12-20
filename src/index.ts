@@ -27,7 +27,7 @@ function errorResult(message: string) {
 }
 
 const server = new McpServer({
-  name: "crypto-exchange-mcp",
+  name: "crypto-exchange-mcp-server",
   version: "0.1.0",
 });
 

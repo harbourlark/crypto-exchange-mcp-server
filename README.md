@@ -1,4 +1,4 @@
-# crypto-exchange-mcp
+# crypto-exchange-mcp-server
 
 A read-only Model Context Protocol (MCP) server in TypeScript for live crypto market data across 10 major exchanges: **Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken, and HTX**.
 
@@ -25,9 +25,9 @@ npm run build
 ```json
 {
   "mcpServers": {
-    "crypto-exchange-mcp": {
+    "crypto-exchange-mcp-server": {
       "command": "node",
-      "args": ["/absolute/path/to/crypto-exchange-mcp/dist/index.js"]
+      "args": ["/absolute/path/to/crypto-exchange-mcp-server/dist/index.js"]
     }
   }
 }
