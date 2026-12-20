@@ -39,7 +39,9 @@ This server is strictly read-only and uses public market-data endpoints with no 
 
 ## Exchange SDKs used
 
-- Hyperliquid: [`@siebly/hyperliquid-api`](https://github.com/sieblyio/hyperliquid-api) ([docs](https://sieblyio.github.io/docs/hyperliquid/))
+All 10 exchange SDKs are MIT-licensed TypeScript packages from [Siebly](https://siebly.com) ([docs](https://docs.siebly.com/)).
+
+- Hyperliquid: [`@siebly/hyperliquid-api`](https://github.com/sieblyio/hyperliquid-api) ([docs](https://docs.siebly.com/hyperliquid/))
 - Binance: [`binance`](https://github.com/sieblyio/binance)
 - Bybit: [`bybit-api`](https://github.com/sieblyio/bybit-api)
 - OKX: [`okx-api`](https://github.com/sieblyio/okx-api)
@@ -50,6 +52,6 @@ This server is strictly read-only and uses public market-data endpoints with no 
 - Kraken: [`@siebly/kraken-api`](https://github.com/sieblyio/kraken-api)
 - HTX: [`@siebly/htx-api`](https://github.com/sieblyio/htx-api)
 
-## License
+## Licence
 
 MIT
