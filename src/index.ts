@@ -40,6 +40,20 @@ function errorResult(message: string) {
   };
 }
 
+const READ_ONLY_NETWORK_ANNOTATIONS = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: true,
+} as const;
+
+const READ_ONLY_LOCAL_ANNOTATIONS = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false,
+} as const;
+
 const server = new McpServer({
   name: "crypto-exchange-mcp-server",
   version: "0.2.0",
@@ -49,6 +63,7 @@ server.tool(
   "list_exchanges",
   "List all 10 supported crypto exchanges (Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken, HTX) and their available read-only tools.",
   {},
+  READ_ONLY_LOCAL_ANNOTATIONS,
   async () => {
     return jsonResult({
       count: EXCHANGE_DESCRIPTORS.length,
@@ -70,6 +85,7 @@ server.tool(
       .optional()
       .describe("Optional subset of exchanges; defaults to all 10"),
   },
+  READ_ONLY_NETWORK_ANNOTATIONS,
   async ({ symbol, exchanges }) => {
     const base = normalizeBase(symbol);
     const targets: readonly ExchangeId[] =
@@ -142,6 +158,7 @@ server.tool(
       .optional()
       .describe("Optional subset of exchanges; defaults to all 10"),
   },
+  READ_ONLY_NETWORK_ANNOTATIONS,
   async ({ symbol, notionalUsd = 25_000, bandBps = 10, exchanges }) => {
     const base = normalizeBase(symbol);
     const targets: readonly ExchangeId[] =
@@ -204,6 +221,7 @@ server.tool(
       .optional()
       .describe("Max markets to return when coins is omitted (default 15, sorted by 24h volume)"),
   },
+  READ_ONLY_NETWORK_ANNOTATIONS,
   async ({ coins, limit = 15 }) => {
     try {
       const markets = await fetchHyperliquidPerps(coins, limit);
@@ -260,6 +278,7 @@ server.tool(
     depth: z.number().int().min(1).max(100).optional().describe("Levels per side to return (default 10, max 100)"),
     exchanges: z.array(exchangeEnum).optional().describe("Optional subset of exchanges; defaults to all 10"),
   },
+  READ_ONLY_NETWORK_ANNOTATIONS,
   async ({ symbol, depth = 10, exchanges }) => {
     const base = normalizeBase(symbol);
     const targets: readonly ExchangeId[] = exchanges && exchanges.length > 0 ? exchanges : ALL_EXCHANGES;
@@ -301,6 +320,7 @@ server.tool(
     market: marketEnum.optional().describe("spot or perp (default spot, except Hyperliquid which defaults to perp)"),
     exchanges: z.array(exchangeEnum).optional().describe("Optional subset of exchanges; defaults to all 10"),
   },
+  READ_ONLY_NETWORK_ANNOTATIONS,
   async ({ symbol, interval = "1h", limit = 50, market, exchanges }) => {
     const base = normalizeBase(symbol);
     const targets: readonly ExchangeId[] = exchanges && exchanges.length > 0 ? exchanges : ALL_EXCHANGES;
@@ -319,6 +339,7 @@ server.tool(
     symbols: symbolList,
     exchanges: z.array(exchangeEnum).optional().describe("Optional subset of exchanges; defaults to all 10"),
   },
+  READ_ONLY_NETWORK_ANNOTATIONS,
   async ({ symbols, exchanges }) => {
     const wanted = (symbols && symbols.length > 0 ? symbols : ["BTC", "ETH", "SOL"]).map((s) => normalizeBase(s));
     const targets: readonly ExchangeId[] = exchanges && exchanges.length > 0 ? exchanges : ALL_EXCHANGES;
@@ -356,6 +377,7 @@ server.tool(
     symbols: symbolList,
     exchanges: z.array(exchangeEnum).optional().describe("Optional subset of exchanges; defaults to all 10"),
   },
+  READ_ONLY_NETWORK_ANNOTATIONS,
   async ({ symbols, exchanges }) => {
     const wanted = (symbols && symbols.length > 0 ? symbols : ["BTC", "ETH", "SOL"]).map((s) => normalizeBase(s));
     const targets: readonly ExchangeId[] = exchanges && exchanges.length > 0 ? exchanges : ALL_EXCHANGES;
@@ -380,6 +402,7 @@ server.tool(
     maxSlippageBps: z.number().positive().max(1_000).optional().describe("Risk gate: max estimated market order slippage in bps (default 25)"),
     allowedSymbols: z.array(z.string().min(1)).optional().describe("Risk gate: symbol allowlist (default BTC, ETH, SOL)"),
   },
+  READ_ONLY_NETWORK_ANNOTATIONS,
   async ({ exchange, symbol, side, orderType = "market", quantity, limitPrice, maxOrderNotionalUsd, maxSlippageBps, allowedSymbols }) => {
     if (!isTestnetPreviewEnabled()) {
       return errorResult(
