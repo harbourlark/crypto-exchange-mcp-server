@@ -4,6 +4,8 @@
 [![CI](https://github.com/harbourlark/crypto-exchange-mcp-server/actions/workflows/ci.yml/badge.svg)](https://github.com/harbourlark/crypto-exchange-mcp-server/actions/workflows/ci.yml)
 [![Licence: MIT](https://img.shields.io/badge/Licence-MIT-blue.svg)](https://github.com/harbourlark/crypto-exchange-mcp-server/blob/main/package.json)
 [![Node.js >= 20](https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg)](https://nodejs.org/)
+[![crypto-exchange-mcp-server MCP server](https://glama.ai/mcp/servers/harbourlark/crypto-exchange-mcp-server/badges/score.svg)](https://glama.ai/mcp/servers/harbourlark/crypto-exchange-mcp-server)
+[![Official MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.harbourlark%2Fcrypto--exchange--mcp--server-1f6feb)](https://registry.modelcontextprotocol.io/v0/servers?search=harbourlark)
 
 A lightweight, strictly read-only Model Context Protocol (MCP) server in TypeScript for live crypto market data across **10 major exchanges**: **Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken, and HTX**.
 
@@ -192,6 +194,13 @@ npm run smoke
 - **One exchange appears in `errors` while others succeed**: Some exchanges geo-restrict specific cloud regions or do not list a particular altcoin pair. `get_cross_exchange_quotes` and `compare_orderbook_depth` use `Promise.allSettled` so one venue failure never blocks the remaining exchanges.
 - **Node version errors**: Check `node -v`. Node.js 20 or newer is required.
 - **Client cannot find `npx`**: In GUI apps like Claude Desktop on macOS or Linux, provide the full path to `npx` (for example `/usr/local/bin/npx` or your `nvm` shim) or build locally and point `command` at `node` with `dist/index.js`.
+
+## Registry listings
+
+[![crypto-exchange-mcp-server MCP server](https://glama.ai/mcp/servers/harbourlark/crypto-exchange-mcp-server/badges/score.svg)](https://glama.ai/mcp/servers/harbourlark/crypto-exchange-mcp-server)
+
+- **Official MCP Registry**: [`io.github.harbourlark/crypto-exchange-mcp-server`](https://registry.modelcontextprotocol.io/v0/servers?search=harbourlark)
+- **Glama listing**: [glama.ai/mcp/servers/harbourlark/crypto-exchange-mcp-server](https://glama.ai/mcp/servers/harbourlark/crypto-exchange-mcp-server) (browse tools, quality score, and test online with [MCP Inspector](https://glama.ai/mcp/inspector))
 
 ## Contributing
 
