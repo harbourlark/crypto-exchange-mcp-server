@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.harbourlark/crypto-exchange-mcp-server",
+  "title": "Crypto Exchange MCP Server",
+  "description": "Read-only MCP server for live crypto quotes, order books, and funding rates across 10 exchanges.",
+  "websiteUrl": "https://docs.siebly.com/",
+  "repository": {
+    "url": "https://github.com/harbourlark/crypto-exchange-mcp-server",
+    "source": "github"
+  },
+  "version": "0.1.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "crypto-exchange-mcp-server",
+      "version": "0.1.1",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

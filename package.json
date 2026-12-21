@@ -1,11 +1,11 @@
 {
   "name": "crypto-exchange-mcp-server",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Read-only Model Context Protocol (MCP) server for live crypto market data, cross-exchange quotes, L2 order book depth, and Hyperliquid perp funding rates across 10 major exchanges.",
   "type": "module",
   "license": "MIT",
   "bin": {
-    "crypto-exchange-mcp-server": "./dist/index.js"
+    "crypto-exchange-mcp-server": "dist/index.js"
   },
   "scripts": {
     "build": "tsc",
@@ -64,5 +64,6 @@
   "homepage": "https://github.com/harbourlark/crypto-exchange-mcp-server#readme",
   "bugs": {
     "url": "https://github.com/harbourlark/crypto-exchange-mcp-server/issues"
-  }
+  },
+  "mcpName": "io.github.harbourlark/crypto-exchange-mcp-server"
 }
