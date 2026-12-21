@@ -56,7 +56,7 @@ const READ_ONLY_LOCAL_ANNOTATIONS = {
 
 const server = new McpServer({
   name: "crypto-exchange-mcp-server",
-  version: "0.2.0",
+  version: "0.2.1",
 });
 
 server.tool(

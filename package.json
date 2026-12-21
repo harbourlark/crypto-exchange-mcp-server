@@ -1,6 +1,6 @@
 {
   "name": "crypto-exchange-mcp-server",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Read-only Model Context Protocol (MCP) server for live crypto market data across 10 exchanges: quotes, L2 order books and depth, OHLCV candles, normalised perpetual funding rates, open interest, and an opt-in dry-run order preview with a deterministic risk gate.",
   "type": "module",
   "license": "MIT",

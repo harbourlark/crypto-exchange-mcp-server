@@ -2,6 +2,12 @@
 
 All notable changes to `crypto-exchange-mcp-server` are documented here.
 
+## 0.2.1 (2026-12-21)
+
+- Added MCP read-only `ToolAnnotations` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) across all 9 tools.
+- Added `glama.json`, minimal Node 20 Alpine `Dockerfile`, and `.dockerignore` for Glama container inspection and deployment readiness.
+- Bumped reported MCP server version to 0.2.1.
+
 ## 0.2.0 (2026-12-21)
 
 - Added `get_orderbook`: raw L2 bids and asks for one or more of the 10 exchanges.
