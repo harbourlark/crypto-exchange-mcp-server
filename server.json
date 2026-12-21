@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.harbourlark/crypto-exchange-mcp-server",
   "title": "Crypto Exchange MCP Server",
-  "description": "Read-only MCP server for crypto quotes, order books, candles, funding and open interest across 10 exchanges.",
+  "description": "Read-only MCP server: crypto quotes, order books, candles, funding and open interest, 10 exchanges.",
   "websiteUrl": "https://docs.siebly.com/",
   "repository": {
     "url": "https://github.com/harbourlark/crypto-exchange-mcp-server",
