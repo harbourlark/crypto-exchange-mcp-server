@@ -9,6 +9,20 @@ import {
   normalizeBase,
 } from "./exchanges.js";
 import { bookToQuote, summarizeDepth } from "./metrics.js";
+import {
+  KLINE_INTERVALS,
+  fetchFundingRates,
+  fetchKlines,
+  fetchOpenInterest,
+  type FundingRateRow,
+  type KlineResult,
+  type OpenInterestRow,
+} from "./market-data.js";
+import {
+  DEFAULT_RISK_LIMITS,
+  isTestnetPreviewEnabled,
+  previewTestnetOrder,
+} from "./risk-gate.js";
 import { ALL_EXCHANGES, type ExchangeId } from "./types.js";
 
 const exchangeEnum = z.enum(ALL_EXCHANGES);
@@ -28,7 +42,7 @@ function errorResult(message: string) {
 
 const server = new McpServer({
   name: "crypto-exchange-mcp-server",
-  version: "0.1.0",
+  version: "0.2.0",
 });
 
 server.tool(
@@ -202,6 +216,190 @@ server.tool(
       return errorResult(
         `Hyperliquid request failed: ${err instanceof Error ? err.message : String(err)}`,
       );
+    }
+  },
+);
+
+const marketEnum = z.enum(["spot", "perp"]);
+const intervalEnum = z.enum(KLINE_INTERVALS);
+
+function collectSettled<T>(
+  targets: readonly ExchangeId[],
+  settled: PromiseSettledResult<T[] | T>[],
+): { rows: T[]; errors: { exchange: ExchangeId; error: string }[] } {
+  const rows: T[] = [];
+  const errors: { exchange: ExchangeId; error: string }[] = [];
+  settled.forEach((outcome, i) => {
+    const ex = targets[i]!;
+    if (outcome.status === "fulfilled") {
+      const v = outcome.value;
+      if (Array.isArray(v)) rows.push(...(v as T[]));
+      else rows.push(v as T);
+    } else {
+      errors.push({
+        exchange: ex,
+        error: outcome.reason instanceof Error ? outcome.reason.message : String(outcome.reason),
+      });
+    }
+  });
+  return { rows, errors };
+}
+
+const symbolList = z
+  .array(z.string().min(1))
+  .min(1)
+  .max(20)
+  .optional()
+  .describe("Base asset symbols, e.g. ['BTC', 'ETH', 'SOL'] (default ['BTC', 'ETH', 'SOL'])");
+
+server.tool(
+  "get_orderbook",
+  "Fetch the live L2 order book (bids and asks) for a base asset on one or more of the 10 exchanges, keyless.",
+  {
+    symbol: z.string().min(1).describe("Base asset symbol, e.g. BTC, ETH, SOL"),
+    depth: z.number().int().min(1).max(100).optional().describe("Levels per side to return (default 10, max 100)"),
+    exchanges: z.array(exchangeEnum).optional().describe("Optional subset of exchanges; defaults to all 10"),
+  },
+  async ({ symbol, depth = 10, exchanges }) => {
+    const base = normalizeBase(symbol);
+    const targets: readonly ExchangeId[] = exchanges && exchanges.length > 0 ? exchanges : ALL_EXCHANGES;
+    const settled = await Promise.allSettled(
+      targets.map((ex) => fetchExchangeOrderBook(ex, base, Math.max(depth, 20))),
+    );
+    const books: Record<string, unknown>[] = [];
+    const errors: { exchange: ExchangeId; error: string }[] = [];
+    settled.forEach((outcome, i) => {
+      if (outcome.status === "fulfilled") {
+        const b = outcome.value;
+        books.push({
+          exchange: b.exchange,
+          market: b.market,
+          bestBid: b.bids[0]?.price ?? null,
+          bestAsk: b.asks[0]?.price ?? null,
+          bids: b.bids.slice(0, depth),
+          asks: b.asks.slice(0, depth),
+          latencyMs: b.latencyMs,
+        });
+      } else {
+        errors.push({
+          exchange: targets[i]!,
+          error: outcome.reason instanceof Error ? outcome.reason.message : String(outcome.reason),
+        });
+      }
+    });
+    return jsonResult({ symbol: base, depth, succeeded: books.length, books, errors });
+  },
+);
+
+server.tool(
+  "get_klines",
+  "Fetch recent OHLCV candles (klines) for a base asset from one or more of the 10 exchanges, keyless. Spot by default; set market='perp' for perpetual candles where the exchange offers them.",
+  {
+    symbol: z.string().min(1).describe("Base asset symbol, e.g. BTC, ETH, SOL"),
+    interval: intervalEnum.optional().describe("Candle interval: 1m, 5m, 15m, 1h, 4h or 1d (default 1h)"),
+    limit: z.number().int().min(1).max(500).optional().describe("Number of most recent candles (default 50, max 500)"),
+    market: marketEnum.optional().describe("spot or perp (default spot, except Hyperliquid which defaults to perp)"),
+    exchanges: z.array(exchangeEnum).optional().describe("Optional subset of exchanges; defaults to all 10"),
+  },
+  async ({ symbol, interval = "1h", limit = 50, market, exchanges }) => {
+    const base = normalizeBase(symbol);
+    const targets: readonly ExchangeId[] = exchanges && exchanges.length > 0 ? exchanges : ALL_EXCHANGES;
+    const settled = await Promise.allSettled(
+      targets.map((ex) => fetchKlines(ex, base, interval, limit, market)),
+    );
+    const { rows, errors } = collectSettled<KlineResult>(targets, settled);
+    return jsonResult({ symbol: base, interval, requestedMarket: market ?? "default", succeeded: rows.length, results: rows, errors });
+  },
+);
+
+server.tool(
+  "get_funding_rates",
+  "Fetch live perpetual funding rates across the 10 exchanges, normalised to an 8 hour rate and an annualised APR, with the cross-exchange APR spread per symbol. Keyless.",
+  {
+    symbols: symbolList,
+    exchanges: z.array(exchangeEnum).optional().describe("Optional subset of exchanges; defaults to all 10"),
+  },
+  async ({ symbols, exchanges }) => {
+    const wanted = (symbols && symbols.length > 0 ? symbols : ["BTC", "ETH", "SOL"]).map((s) => normalizeBase(s));
+    const targets: readonly ExchangeId[] = exchanges && exchanges.length > 0 ? exchanges : ALL_EXCHANGES;
+    const settled = await Promise.allSettled(targets.map((ex) => fetchFundingRates(ex, wanted)));
+    const { rows, errors } = collectSettled<FundingRateRow>(targets, settled);
+    rows.sort((a, b) => wanted.indexOf(a.symbol) - wanted.indexOf(b.symbol) || b.annualisedAprPct - a.annualisedAprPct);
+    const spreads = wanted.flatMap((sym) => {
+      const list = rows.filter((r) => r.symbol === sym);
+      if (list.length < 2) return [];
+      const sorted = [...list].sort((a, b) => b.annualisedAprPct - a.annualisedAprPct);
+      const highest = sorted[0]!;
+      const lowest = sorted[sorted.length - 1]!;
+      return [{
+        symbol: sym,
+        highest: { exchange: highest.exchange, annualisedAprPct: highest.annualisedAprPct },
+        lowest: { exchange: lowest.exchange, annualisedAprPct: lowest.annualisedAprPct },
+        aprSpreadPct: Math.round((highest.annualisedAprPct - lowest.annualisedAprPct) * 10_000) / 10_000,
+      }];
+    });
+    return jsonResult({
+      symbols: wanted,
+      normalisation: "fundingRate8h = fundingRate * (8 / intervalHours); annualisedAprPct = fundingRate * (24 / intervalHours) * 365 * 100",
+      count: rows.length,
+      rates: rows,
+      spreads,
+      errors,
+    });
+  },
+);
+
+server.tool(
+  "get_open_interest",
+  "Fetch live perpetual open interest across the 10 exchanges, in base asset units and USD where derivable. Keyless.",
+  {
+    symbols: symbolList,
+    exchanges: z.array(exchangeEnum).optional().describe("Optional subset of exchanges; defaults to all 10"),
+  },
+  async ({ symbols, exchanges }) => {
+    const wanted = (symbols && symbols.length > 0 ? symbols : ["BTC", "ETH", "SOL"]).map((s) => normalizeBase(s));
+    const targets: readonly ExchangeId[] = exchanges && exchanges.length > 0 ? exchanges : ALL_EXCHANGES;
+    const settled = await Promise.allSettled(targets.map((ex) => fetchOpenInterest(ex, wanted)));
+    const { rows, errors } = collectSettled<OpenInterestRow>(targets, settled);
+    rows.sort((a, b) => wanted.indexOf(a.symbol) - wanted.indexOf(b.symbol) || (b.openInterestUsd ?? 0) - (a.openInterestUsd ?? 0));
+    return jsonResult({ symbols: wanted, count: rows.length, openInterest: rows, errors });
+  },
+);
+
+server.tool(
+  "preview_testnet_order",
+  "Opt-in dry-run order preview with a deterministic risk gate (symbol allowlist, max notional, max market slippage, limit price deviation). Disabled unless the server is started with MCP_ENABLE_TESTNET_PREVIEW=true. Never submits an order on testnet or mainnet.",
+  {
+    exchange: exchangeEnum.describe("Exchange whose public order book is used for the preview"),
+    symbol: z.string().min(1).describe("Base asset symbol, e.g. BTC"),
+    side: z.enum(["buy", "sell"]),
+    orderType: z.enum(["market", "limit"]).optional().describe("Default market"),
+    quantity: z.number().positive().describe("Order quantity in base asset units"),
+    limitPrice: z.number().positive().optional().describe("Required for limit orders"),
+    maxOrderNotionalUsd: z.number().positive().max(1_000_000).optional().describe("Risk gate: max order notional in USD (default 1000)"),
+    maxSlippageBps: z.number().positive().max(1_000).optional().describe("Risk gate: max estimated market order slippage in bps (default 25)"),
+    allowedSymbols: z.array(z.string().min(1)).optional().describe("Risk gate: symbol allowlist (default BTC, ETH, SOL)"),
+  },
+  async ({ exchange, symbol, side, orderType = "market", quantity, limitPrice, maxOrderNotionalUsd, maxSlippageBps, allowedSymbols }) => {
+    if (!isTestnetPreviewEnabled()) {
+      return errorResult(
+        "preview_testnet_order is disabled. Start the server with MCP_ENABLE_TESTNET_PREVIEW=true to opt in. The server never submits orders.",
+      );
+    }
+    try {
+      const result = await previewTestnetOrder(
+        exchange,
+        { symbol: normalizeBase(symbol), side, orderType, quantity, limitPrice },
+        {
+          ...DEFAULT_RISK_LIMITS,
+          ...(maxOrderNotionalUsd ? { maxOrderNotionalUsd } : {}),
+          ...(maxSlippageBps ? { maxSlippageBps } : {}),
+          ...(allowedSymbols && allowedSymbols.length > 0 ? { allowedSymbols } : {}),
+        },
+      );
+      return jsonResult(result);
+    } catch (err) {
+      return errorResult("Preview failed: " + (err instanceof Error ? err.message : String(err)));
     }
   },
 );

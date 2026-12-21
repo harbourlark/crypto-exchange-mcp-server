@@ -2,6 +2,16 @@
 
 All notable changes to `crypto-exchange-mcp-server` are documented here.
 
+## 0.2.0 (2026-12-21)
+
+- Added `get_orderbook`: raw L2 bids and asks for one or more of the 10 exchanges.
+- Added `get_klines`: normalised OHLCV candles (1m, 5m, 15m, 1h, 4h, 1d) across all 10 exchanges, spot by default with `market: "perp"` perpetual candles on Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin and Gate.io.
+- Added `get_funding_rates`: live perpetual funding across all 10 exchanges, normalised to an 8 hour rate and annualised APR, with per-symbol cross-exchange APR spreads. Reads per-contract funding intervals on Bybit, OKX and KuCoin, and Coinbase perpetual-style futures.
+- Added `get_open_interest`: live perpetual open interest across all 10 exchanges in base units and USD, converting contract or lot counts with the contract multiplier where needed.
+- Added `preview_testnet_order`: opt-in dry-run order preview (requires `MCP_ENABLE_TESTNET_PREVIEW=true`) with a deterministic risk gate covering symbol allowlist, max notional, max market slippage and limit price deviation. It never submits orders.
+- Added unit tests (`npm test`, Node.js built-in test runner) and extended the live stdio smoke check to all 9 tools.
+- Reported server version is now read as 0.2.0.
+
 ## 0.1.1 (2026-12-21)
 
 - Added Official MCP Registry metadata (`mcpName`, validated `server.json`, and GitHub Actions OIDC publish workflow).

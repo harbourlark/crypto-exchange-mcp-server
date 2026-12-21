@@ -1,17 +1,19 @@
 {
   "name": "crypto-exchange-mcp-server",
-  "version": "0.1.1",
-  "description": "Read-only Model Context Protocol (MCP) server for live crypto market data, cross-exchange quotes, L2 order book depth, and Hyperliquid perp funding rates across 10 major exchanges.",
+  "version": "0.2.0",
+  "description": "Read-only Model Context Protocol (MCP) server for live crypto market data across 10 exchanges: quotes, L2 order books and depth, OHLCV candles, normalised perpetual funding rates, open interest, and an opt-in dry-run order preview with a deterministic risk gate.",
   "type": "module",
   "license": "MIT",
   "bin": {
     "crypto-exchange-mcp-server": "dist/index.js"
   },
   "scripts": {
-    "build": "tsc",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "start": "node dist/index.js",
-    "smoke": "node examples/mcp-client-demo.mjs"
+    "smoke": "node examples/mcp-client-demo.mjs",
+    "test": "tsc && node --test dist/*.test.js",
+    "prepublishOnly": "npm run typecheck && npm test"
   },
   "keywords": [
     "mcp",
@@ -31,7 +33,11 @@
     "funding-rate",
     "typescript",
     "claude",
-    "cursor"
+    "cursor",
+    "candles",
+    "klines",
+    "open-interest",
+    "ai-agents"
   ],
   "engines": {
     "node": ">=20.0.0"

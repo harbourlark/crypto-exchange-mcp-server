@@ -9,7 +9,7 @@
 
 A lightweight, strictly read-only Model Context Protocol (MCP) server in TypeScript for live crypto market data across **10 major exchanges**: **Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken, and HTX**.
 
-Query cross-exchange quotes, spread dispersion, L2 order book liquidity, estimated USD execution slippage, and Hyperliquid perpetual funding rates from Claude Desktop, Claude Code, Cursor, VS Code, Windsurf, or any MCP-compatible client.
+Query cross-exchange quotes, spread dispersion, L2 order books and depth, OHLCV candles, perpetual funding rates normalised across venues, open interest, and Hyperliquid perpetual snapshots from Claude Desktop, Claude Code, Cursor, VS Code, Windsurf, or any MCP-compatible client.
 
 Built in TypeScript on top of all 10 active [Siebly](https://siebly.io) exchange SDKs ([docs.siebly.com](https://docs.siebly.com/), [siebly.com](https://siebly.com)) and `@modelcontextprotocol/sdk`.
 
@@ -17,7 +17,8 @@ Looking for a dedicated Hyperliquid server with candles, funding history, predic
 
 ## Why use this server
 
-- **Zero API keys required**: connects strictly to public market-data endpoints with no credentials or wallet private keys.
+- **Zero API keys required**: connects to public market-data endpoints with no credentials or wallet private keys.
+- **Read-only by default**: no order placement. The optional dry-run order preview is off unless you set `MCP_ENABLE_TESTNET_PREVIEW=true`, and it only evaluates a deterministic risk gate.
 - **10 exchanges in parallel**: compares live quotes and L2 order book depth across Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken, and HTX in a single tool call.
 - **Zero hardcoded API URLs**: every exchange request goes through its official typed Siebly SDK so base URLs, symbol formats, and response types stay maintained upstream.
 - **Single-command install**: runs directly via `npx -y crypto-exchange-mcp-server` on Node.js 20+ with no clone or build step.
@@ -84,7 +85,7 @@ Add to `.vscode/mcp.json` (also saved in [`examples/vscode-mcp.json`](./examples
 
 ### Windsurf
 
-Add the same `mcpServers` block as Claude Desktop to `~/.codeium/windsurf/mcp_config.json`.
+Add the same `mcpServers` block as Claude Desktop to ``/.codeium/windsurf/mcp_config.json`.
 
 ### Inspect interactively with MCP Inspector
 
@@ -137,6 +138,79 @@ Fetches live Hyperliquid perpetual market snapshots including mid price, mark pr
 | `coins` | `string[]` | No | Top by 24h volume | Specific coin list, e.g. `["BTC", "ETH", "SOL", "HYPE"]` |
 | `limit` | `number` | No | `15` | Maximum markets to return when `coins` is omitted (`1` to `100`, sorted by 24h volume) |
 
+### 5. `get_orderbook`
+
+Returns live L2 order book bids and asks for a base asset on one or more exchanges, keyless.
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `symbol` | `string` | Yes | | Base asset symbol, e.g. `BTC`, `ETH`, `SOL` |
+| `depth` | `number` | No | `10` | Levels per side (`1` to `100`) |
+| `exchanges` | `ExchangeId[]` | No | All 10 | Optional subset of exchanges |
+
+### 6. `get_klines`
+
+Returns recent OHLCV candles, oldest first, normalised to `openTimeMs`, `open`, `high`, `low`, `close` and `volume` across the 10 exchanges. Spot candles by default; `market: "perp"` returns perpetual candles on Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin and Gate.io.
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `symbol` | `string` | Yes | | Base asset symbol, e.g. `BTC` |
+| `interval` | `string` | No | `1h` | One of `1m`, `5m`, `15m`, `1h`, `4h`, `1d` (Coinbase has no `4h` granularity) |
+| `limit` | `number` | No | `50` | Most recent candles to return (`1` to `500`) |
+| `market` | `string` | No | `spot` (`perp` on Hyperliquid) | `spot` or `perp` |
+| `exchanges` | `ExchangeId[]` | No | All 10 | Optional subset of exchanges |
+
+### 7. `get_funding_rates`
+
+Returns live perpetual funding rates across the 10 exchanges. Each row includes the raw interval rate, the settlement interval in hours, the rate rescaled to 8 hours, and the annualised APR, so 1 hour venues (Hyperliquid, Kraken, Coinbase) and 8 hour venues can be compared directly. Also returns the cross-exchange APR spread per symbol.
+
+Normalisation: `fundingRate8h = fundingRate * (8 / intervalHours)` and `annualisedAprPct = fundingRate * (24 / intervalHours) * 365 * 100`.
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `symbols` | `string[]` | No | `["BTC", "ETH", "SOL"]` | Base asset symbols (up to 20) |
+| `exchanges` | `ExchangeId[]` | No | All 10 | Optional subset of exchanges |
+
+### 8. `get_open_interest`
+
+Returns live perpetual open interest across the 10 exchanges in base asset units and USD where the venue data allows the conversion. Venues that report contracts or lots (Gate.io, KuCoin, Coinbase) are converted with the contract multiplier, and the row carries a `note` explaining the conversion.
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `symbols` | `string[]` | No | `["BTC", "ETH", "SOL"]` | Base asset symbols (up to 20) |
+| `exchanges` | `ExchangeId[]` | No | All 10 | Optional subset of exchanges |
+
+### 9. `preview_testnet_order` (opt-in dry run)
+
+Disabled by default. Start the server with `MCP_ENABLE_TESTNET_PREVIEW=true` to enable it. It prices a hypothetical order against the public order book and runs a deterministic risk gate, returning `PASS` or `REJECT` with one line per rule. It never submits an order, on testnet or mainnet, and holds no API keys. The response includes the relevant exchange testnet or demo trading note so you can place a real test order from your own code with testnet keys.
+
+Risk gate rules:
+
+- `symbol_allowlist`: symbol must be in `allowedSymbols` (default `BTC`, `ETH`, `SOL`).
+- `positive_quantity`: quantity must be positive.
+- `market_available`: best bid and best ask must be positive.
+- `max_order_notional`: estimated notional must not exceed `maxOrderNotionalUsd` (default 1000 USD).
+- `max_market_slippage`: for market orders, estimated slippage from walking the book must not exceed `maxSlippageBps` (default 25 bps), and the visible book must be able to fill the quantity.
+- `limit_price_present` and `limit_price_deviation`: limit orders need a positive limit price within 500 bps of mid.
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `exchange` | `ExchangeId` | Yes | | Exchange whose public order book prices the preview |
+| `symbol` | `string` | Yes | | Base asset symbol |
+| `side` | `string` | Yes | | `buy` or `sell` |
+| `orderType` | `string` | No | `market` | `market` or `limit` |
+| `quantity` | `number` | Yes | | Quantity in base asset units |
+| `limitPrice` | `number` | No | | Required for limit orders |
+| `maxOrderNotionalUsd` | `number` | No | `1000` | Risk gate notional cap |
+| `maxSlippageBps` | `number` | No | `25` | Risk gate slippage cap for market orders |
+| `allowedSymbols` | `string[]` | No | `["BTC", "ETH", "SOL"]` | Risk gate symbol allowlist |
+
+Claude Code example with the preview enabled:
+
+```bash
+claude mcp add crypto-exchanges -e MCP_ENABLE_TESTNET_PREVIEW=true -- npx -y crypto-exchange-mcp-server
+```
+
 ## Example prompts
 
 Once connected in Claude Desktop, Claude Code, Cursor, or VS Code, try prompts such as:
@@ -146,6 +220,10 @@ Once connected in Claude Desktop, Claude Code, Cursor, or VS Code, try prompts s
 3. *"Show me the top 10 Hyperliquid perpetual markets by 24-hour volume with their annualised funding rates and open interest."*
 4. *"Check SOL quotes across Hyperliquid, Binance, OKX, and Coinbase and highlight the cross-exchange spread in bps."*
 5. *"List all supported exchanges and their market formats."*
+6. *"Show the last 24 hourly BTC candles on Binance, OKX and Coinbase and compare the closes."*
+7. *"Compare BTC and ETH perpetual funding across all 10 exchanges on an annualised basis and show the widest APR spread."*
+8. *"What is BTC perpetual open interest on each exchange, in BTC and USD?"*
+9. *"Preview a dry-run market buy of 0.01 BTC on Bybit and tell me whether it passes the risk gate."*
 
 ## Exchange SDKs used
 
@@ -166,7 +244,7 @@ All 10 exchange SDKs are MIT-licensed TypeScript packages from [Siebly](https://
 
 ## Security
 
-This server is strictly read-only and uses public market-data endpoints with no credentials.
+This server is read-only by default and uses public market-data endpoints with no credentials. It contains no order placement code: the optional `preview_testnet_order` tool is a dry run that never submits orders.
 
 If you fork it to add authenticated account or order-routing tools:
 
@@ -187,7 +265,7 @@ npm run build
 npm run smoke
 ```
 
-`npm run smoke` runs [`examples/mcp-client-demo.mjs`](./examples/mcp-client-demo.mjs), which spawns `dist/index.js` over real MCP stdio JSON-RPC and verifies all 4 tools live against mainnet public endpoints (zero API keys).
+`npm run smoke` runs [`examples/mcp-client-demo.mjs`](./examples/mcp-client-demo.mjs), which spawns `dist/index.js` over real MCP stdio JSON-RPC and verifies all 9 tools live against mainnet public endpoints (zero API keys).
 
 ## Troubleshooting
 

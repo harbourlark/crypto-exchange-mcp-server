@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Live MCP stdio client demo and smoke check for crypto-exchange-mcp-server.
- * Spawns dist/index.js over stdio JSON-RPC and calls all 4 tools against live
+ * Spawns dist/index.js over stdio JSON-RPC and calls all 9 tools against live
  * public mainnet endpoints (zero API keys required).
  */
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -39,8 +39,8 @@ async function main() {
   try {
     const listed = await client.listTools();
     const names = listed.tools.map((t) => t.name);
-    if (names.length !== 4) {
-      throw new Error(`Expected 4 tools, got ${names.length}: ${names.join(", ")}`);
+    if (names.length !== 9) {
+      throw new Error(`Expected 9 tools, got ${names.length}: ${names.join(", ")}`);
     }
     console.log(`[PASS] listTools: ${names.length} tools (${names.join(", ")})`);
 
@@ -105,6 +105,53 @@ async function main() {
       .map((m) => `${m.coin}=${m.midPrice}`)
       .join(", ");
     console.log(`[PASS] get_hyperliquid_perps: ${summary}`);
+
+    const book = parseJsonToolResult(
+      await client.callTool({ name: "get_orderbook", arguments: { symbol: "BTC", depth: 5, exchanges: ["binance", "hyperliquid", "kraken"] } }),
+      "get_orderbook",
+    );
+    if (book.succeeded < 3 || book.books.some((b) => b.bids.length !== 5)) {
+      throw new Error("get_orderbook unexpected result: " + JSON.stringify(book.errors));
+    }
+    console.log("[PASS] get_orderbook (BTC, 5 levels): " + book.succeeded + "/3 venues");
+
+    const kl = parseJsonToolResult(
+      await client.callTool({ name: "get_klines", arguments: { symbol: "BTC", interval: "1h", limit: 5 } }),
+      "get_klines",
+    );
+    if (kl.succeeded < 9) {
+      throw new Error("Expected candles from at least 9 venues, got " + kl.succeeded + ": " + JSON.stringify(kl.errors));
+    }
+    console.log("[PASS] get_klines (BTC, 1h, 5): " + kl.succeeded + "/10 venues");
+
+    const fr = parseJsonToolResult(
+      await client.callTool({ name: "get_funding_rates", arguments: { symbols: ["BTC", "ETH"] } }),
+      "get_funding_rates",
+    );
+    const frVenues = new Set(fr.rates.map((r) => r.exchange)).size;
+    if (frVenues < 9) {
+      throw new Error("Expected funding from at least 9 venues, got " + frVenues + ": " + JSON.stringify(fr.errors));
+    }
+    console.log("[PASS] get_funding_rates (BTC, ETH): " + fr.count + " rows across " + frVenues + " venues, " + fr.spreads.length + " spreads");
+
+    const oi = parseJsonToolResult(
+      await client.callTool({ name: "get_open_interest", arguments: { symbols: ["BTC"] } }),
+      "get_open_interest",
+    );
+    const oiVenues = new Set(oi.openInterest.map((r) => r.exchange)).size;
+    if (oiVenues < 9) {
+      throw new Error("Expected open interest from at least 9 venues, got " + oiVenues + ": " + JSON.stringify(oi.errors));
+    }
+    console.log("[PASS] get_open_interest (BTC): " + oi.count + " rows across " + oiVenues + " venues");
+
+    const preview = await client.callTool({
+      name: "preview_testnet_order",
+      arguments: { exchange: "binance", symbol: "BTC", side: "buy", quantity: 0.001 },
+    });
+    if (!preview.isError) {
+      throw new Error("preview_testnet_order should be disabled without MCP_ENABLE_TESTNET_PREVIEW=true");
+    }
+    console.log("[PASS] preview_testnet_order: disabled by default (opt-in only)");
 
     console.log("All live MCP stdio smoke checks passed.");
   } finally {
