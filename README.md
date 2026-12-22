@@ -85,7 +85,7 @@ Add to `.vscode/mcp.json` (also saved in [`examples/vscode-mcp.json`](./examples
 
 ### Windsurf
 
-Add the same `mcpServers` block as Claude Desktop to ``/.codeium/windsurf/mcp_config.json`.
+Add the same `mcpServers` block as Claude Desktop to your Windsurf config at `~/.codeium/windsurf/mcp_config.json`.
 
 ### Inspect interactively with MCP Inspector
 
