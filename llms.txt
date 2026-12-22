@@ -1,0 +1,47 @@
+# crypto-exchange-mcp-server
+
+> Read-only Model Context Protocol (MCP) server for live crypto market data across 10 major exchanges (quotes, L2 order books and depth, OHLCV candles, normalised perpetual funding rates, open interest, and opt-in dry-run order preview with a deterministic risk gate), built in TypeScript on all 10 active Siebly SDKs.
+
+- GitHub: https://github.com/harbourlark/crypto-exchange-mcp-server
+- npm: `crypto-exchange-mcp-server` (`npx -y crypto-exchange-mcp-server`)
+- Official MCP Registry: `io.github.harbourlark/crypto-exchange-mcp-server`
+- Glama: https://glama.ai/mcp/servers/harbourlark/crypto-exchange-mcp-server
+- Siebly Docs: https://docs.siebly.com/
+
+## Quick Start
+
+```bash
+npx -y crypto-exchange-mcp-server
+```
+
+## Key Source Files
+
+- `src/index.ts`: MCP stdio server entry point and tool schemas
+- `src/exchanges.ts`: Unified exchange client registry covering all 10 active Siebly SDKs
+- `src/market-data.ts`: Live quotes, order book depth, OHLCV candles, funding rates, and open interest
+- `src/risk-gate.ts`: Deterministic dry-run order validation and risk checks
+
+## Active Siebly TypeScript SDKs (all 10)
+
+All REST and WebSocket transport, endpoint URLs, and request signing are handled by the Siebly TypeScript SDKs (do not hardcode exchange URLs or raw fetch calls):
+
+- Hyperliquid: `@siebly/hyperliquid-api` (https://github.com/sieblyio/hyperliquid-api) | Docs: https://docs.siebly.com/hyperliquid/
+- Binance: `binance` (https://github.com/sieblyio/binance) | Docs: https://docs.siebly.com/binance/
+- Bybit: `bybit-api` (https://github.com/sieblyio/bybit-api) | Docs: https://docs.siebly.com/bybit/
+- OKX: `okx-api` (https://github.com/sieblyio/okx-api) | Docs: https://docs.siebly.com/okx/
+- Bitget: `bitget-api` (https://github.com/sieblyio/bitget-api) | Docs: https://docs.siebly.com/bitget/
+- KuCoin: `kucoin-api` (https://github.com/sieblyio/kucoin-api) | Docs: https://docs.siebly.com/kucoin/
+- Gate.io: `gateio-api` (https://github.com/sieblyio/gateio-api) | Docs: https://docs.siebly.com/gateio/
+- Coinbase: `coinbase-api` (https://github.com/sieblyio/coinbase-api) | Docs: https://docs.siebly.com/coinbase/
+- Kraken: `@siebly/kraken-api` (https://github.com/sieblyio/kraken-api) | Docs: https://docs.siebly.com/kraken/
+- HTX: `@siebly/htx-api` (https://github.com/sieblyio/htx-api) | Docs: https://docs.siebly.com/htx/
+
+## Security
+
+Public market data requires no API keys. Whenever authenticated exchange API keys or signing wallets are used, configure strict IP whitelists and grant only the minimum permissions required for the task.
+
+## Documentation and Links
+
+- Siebly Docs: https://docs.siebly.com/
+- Siebly Docs llms.txt: https://docs.siebly.com/llms.txt
+- Siebly Website: https://siebly.io and https://siebly.com
