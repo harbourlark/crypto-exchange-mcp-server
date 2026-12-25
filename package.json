@@ -45,7 +45,10 @@
     "binance-api",
     "binance-typescript-sdk",
     "crypto-exchange-api",
-    "siebly"
+    "siebly",
+    "bybit-api",
+    "okx-api",
+    "crypto-exchange-api-typescript"
   ],
   "engines": {
     "node": ">=20.0.0"
@@ -74,7 +77,8 @@
     "LICENSE",
     "SECURITY.md",
     "CHANGELOG.md",
-    "llms-install.md"
+    "llms-install.md",
+    "llms.txt"
   ],
   "repository": {
     "type": "git",
