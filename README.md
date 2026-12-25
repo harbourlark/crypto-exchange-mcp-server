@@ -9,7 +9,7 @@
 
 A lightweight, strictly read-only Model Context Protocol (MCP) server in TypeScript for live crypto market data across **10 major exchanges**: **Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken, and HTX**.
 
-Query cross-exchange quotes, spread dispersion, L2 order books and depth, OHLCV candles, perpetual funding rates normalised across venues, open interest, and Hyperliquid perpetual snapshots from Claude Desktop, Claude Code, Cursor, VS Code, Windsurf, or any MCP-compatible client.
+Query cross-exchange quotes, spread dispersion, L2 order books and depth, OHLCV candles, perpetual funding rates normalised across venues, open interest, and Hyperliquid perpetual snapshots from Claude Desktop, Claude Code, OpenAI Codex CLI, Gemini CLI, OpenCode, Cursor, VS Code, Windsurf, or any MCP-compatible client.
 
 Built in TypeScript on top of all 10 active [Siebly](https://siebly.io) exchange SDKs ([docs.siebly.com](https://docs.siebly.com/), [siebly.com](https://siebly.com)) and `@modelcontextprotocol/sdk`.
 
@@ -50,6 +50,42 @@ Add to `claude_desktop_config.json` (also saved in [`examples/claude_desktop_con
 
 ```bash
 claude mcp add crypto-exchanges -- npx -y crypto-exchange-mcp-server
+```
+
+### OpenAI Codex CLI
+
+```bash
+codex mcp add crypto-exchanges -- npx -y crypto-exchange-mcp-server
+```
+
+### Gemini CLI
+
+Add to `~/.gemini/settings.json`:
+
+```json
+{
+  "mcpServers": {
+    "crypto-exchanges": {
+      "command": "npx",
+      "args": ["-y", "crypto-exchange-mcp-server"]
+    }
+  }
+}
+```
+
+### OpenCode
+
+Add to `opencode.json`:
+
+```json
+{
+  "mcp": {
+    "crypto-exchanges": {
+      "type": "local",
+      "command": ["npx", "-y", "crypto-exchange-mcp-server"]
+    }
+  }
+}
 ```
 
 ### Cursor
