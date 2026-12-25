@@ -129,6 +129,22 @@ Add to `.vscode/mcp.json` (also saved in [`examples/vscode-mcp.json`](./examples
 
 Add the same `mcpServers` block as Claude Desktop to your Windsurf config at `~/.codeium/windsurf/mcp_config.json`.
 
+### Zed
+
+Add the server under `context_servers` in your Zed `settings.json` (or via **Settings > AI > MCP Servers > Add Local Server**):
+
+```json
+{
+  "context_servers": {
+    "crypto-exchanges": {
+      "command": "npx",
+      "args": ["-y", "crypto-exchange-mcp-server"],
+      "env": {}
+    }
+  }
+}
+```
+
 ### Inspect interactively with MCP Inspector
 
 ```bash
