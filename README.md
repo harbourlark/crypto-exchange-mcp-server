@@ -60,7 +60,13 @@ codex mcp add crypto-exchanges -- npx -y crypto-exchange-mcp-server
 
 ### Gemini CLI
 
-Add to `~/.gemini/settings.json`:
+Install directly as a Gemini CLI extension:
+
+```bash
+gemini extensions install https://github.com/harbourlark/crypto-exchange-mcp-server
+```
+
+Or add manually to `~/.gemini/settings.json`:
 
 ```json
 {

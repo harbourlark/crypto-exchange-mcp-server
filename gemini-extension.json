@@ -1,0 +1,15 @@
+{
+  "name": "crypto-exchange-mcp-server",
+  "version": "0.2.1",
+  "description": "Read-only multi-exchange crypto market data MCP server across Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken, and HTX built in TypeScript on all 10 active Siebly exchange SDKs.",
+  "contextFileName": "GEMINI.md",
+  "mcpServers": {
+    "crypto-exchange": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "crypto-exchange-mcp-server@0.2.1"
+      ]
+    }
+  }
+}
