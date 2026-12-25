@@ -1,0 +1,56 @@
+{
+  "name": "crypto-exchange-mcp-server",
+  "version": "0.2.1",
+  "description": "Read-only MIT stdio MCP server for live crypto market data across 10 exchanges (Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken, HTX), built in TypeScript on all 10 active Siebly exchange SDKs.",
+  "author": {
+    "name": "Siebly",
+    "url": "https://siebly.com"
+  },
+  "homepage": "https://docs.siebly.com/",
+  "repository": "https://github.com/harbourlark/crypto-exchange-mcp-server",
+  "license": "MIT",
+  "keywords": [
+    "codex",
+    "mcp",
+    "crypto",
+    "hyperliquid",
+    "binance",
+    "bybit",
+    "okx",
+    "bitget",
+    "kucoin",
+    "gateio",
+    "coinbase",
+    "kraken",
+    "htx",
+    "crypto-exchange-api",
+    "typescript",
+    "siebly"
+  ],
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Crypto Exchange MCP Server",
+    "shortDescription": "Read-only MIT MCP server for live quotes, L2 order books, candles, funding rates, and open interest across 10 crypto exchanges",
+    "longDescription": "Read-only MIT local stdio MCP server built in TypeScript on all 10 active Siebly exchange SDKs (@siebly/hyperliquid-api, binance, bybit-api, okx-api, bitget-api, kucoin-api, gateio-api, coinbase-api, @siebly/kraken-api, @siebly/htx-api; docs at https://docs.siebly.com/ and https://siebly.com) for cross-exchange quotes, L2 order book depth, OHLCV candles, normalised perpetual funding rates, open interest, and an opt-in dry-run order preview with no API keys required.",
+    "developerName": "Siebly",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Cross-exchange quotes across 10 crypto venues",
+      "L2 order book depth comparison",
+      "OHLCV candles and klines",
+      "Normalised perpetual funding rates and open interest",
+      "Opt-in dry-run testnet order preview"
+    ],
+    "websiteURL": "https://docs.siebly.com/",
+    "supportURL": "https://github.com/harbourlark/crypto-exchange-mcp-server/issues",
+    "privacyPolicyURL": "https://github.com/harbourlark/crypto-exchange-mcp-server/blob/main/SECURITY.md",
+    "termsOfServiceURL": "https://github.com/harbourlark/crypto-exchange-mcp-server/blob/main/LICENSE",
+    "defaultPrompt": [
+      "Use list_exchanges and get_cross_exchange_quotes to compare live BTC prices across Hyperliquid, Binance, OKX, and Coinbase.",
+      "Compare ETH perpetual funding rates across Hyperliquid, Binance, Bybit, OKX, and Bitget using get_funding_rates.",
+      "Inspect BTC L2 order book depth across Hyperliquid and Kraken using compare_orderbook_depth."
+    ],
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg"
+  }
+}
