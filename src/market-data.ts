@@ -276,6 +276,9 @@ export async function fetchKlines(
         interval: map[interval],
         limit: n,
       });
+      if (res.retCode !== 0 || !Array.isArray(res.result?.list)) {
+        throw new Error(`No candles returned for ${symbol} on Bybit: ${res.retMsg} (code ${res.retCode})`);
+      }
       rows = res.result.list.map((k) => candle(Number(k[0]), k[1], k[2], k[3], k[4], k[5]));
       break;
     }

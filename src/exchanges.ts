@@ -29,70 +29,70 @@ export const EXCHANGE_DESCRIPTORS: readonly ExchangeDescriptor[] = [
     name: "Hyperliquid",
     marketFormat: "BTC-PERP",
     sdk: "@siebly/hyperliquid-api",
-    capabilities: ["quotes", "orderbook_depth", "perp_funding_and_oi"],
+    capabilities: ["quotes", "orderbook", "orderbook_depth", "perp_candles", "perp_funding", "open_interest"],
   },
   {
     id: "binance",
     name: "Binance",
     marketFormat: "BTCUSDT",
     sdk: "binance",
-    capabilities: ["quotes", "orderbook_depth"],
+    capabilities: ["quotes", "orderbook", "orderbook_depth", "spot_candles", "perp_candles", "perp_funding", "open_interest"],
   },
   {
     id: "bybit",
     name: "Bybit",
     marketFormat: "BTCUSDT",
     sdk: "bybit-api",
-    capabilities: ["quotes", "orderbook_depth"],
+    capabilities: ["quotes", "orderbook", "orderbook_depth", "spot_candles", "perp_candles", "perp_funding", "open_interest"],
   },
   {
     id: "okx",
     name: "OKX",
     marketFormat: "BTC-USDT",
     sdk: "okx-api",
-    capabilities: ["quotes", "orderbook_depth"],
+    capabilities: ["quotes", "orderbook", "orderbook_depth", "spot_candles", "perp_candles", "perp_funding", "open_interest"],
   },
   {
     id: "bitget",
     name: "Bitget",
     marketFormat: "BTCUSDT",
     sdk: "bitget-api",
-    capabilities: ["quotes", "orderbook_depth"],
+    capabilities: ["quotes", "orderbook", "orderbook_depth", "spot_candles", "perp_candles", "perp_funding", "open_interest"],
   },
   {
     id: "kucoin",
     name: "KuCoin",
     marketFormat: "BTC-USDT",
     sdk: "kucoin-api",
-    capabilities: ["quotes", "orderbook_depth"],
+    capabilities: ["quotes", "orderbook", "orderbook_depth", "spot_candles", "perp_candles", "perp_funding", "open_interest"],
   },
   {
     id: "gate",
     name: "Gate.io",
     marketFormat: "BTC_USDT",
     sdk: "gateio-api",
-    capabilities: ["quotes", "orderbook_depth"],
+    capabilities: ["quotes", "orderbook", "orderbook_depth", "spot_candles", "perp_candles", "perp_funding", "open_interest"],
   },
   {
     id: "coinbase",
     name: "Coinbase",
     marketFormat: "BTC-USD",
     sdk: "coinbase-api",
-    capabilities: ["quotes", "orderbook_depth"],
+    capabilities: ["quotes", "orderbook", "orderbook_depth", "spot_candles", "perp_funding", "open_interest"],
   },
   {
     id: "kraken",
     name: "Kraken",
     marketFormat: "XBTUSD",
     sdk: "@siebly/kraken-api",
-    capabilities: ["quotes", "orderbook_depth"],
+    capabilities: ["quotes", "orderbook", "orderbook_depth", "spot_candles", "perp_funding", "open_interest"],
   },
   {
     id: "htx",
     name: "HTX",
     marketFormat: "btcusdt",
     sdk: "@siebly/htx-api",
-    capabilities: ["quotes", "orderbook_depth"],
+    capabilities: ["quotes", "orderbook", "orderbook_depth", "spot_candles", "perp_funding", "open_interest"],
   },
 ];
 
@@ -170,6 +170,9 @@ export async function fetchExchangeOrderBook(
         symbol: market,
         limit: Math.min(depth, 200),
       });
+      if (res.retCode !== 0 || !Array.isArray(res.result?.b) || !Array.isArray(res.result?.a)) {
+        throw new Error(`No order book returned for ${market} on Bybit: ${res.retMsg} (code ${res.retCode})`);
+      }
       return {
         exchange,
         market,
@@ -226,6 +229,9 @@ export async function fetchExchangeOrderBook(
       const client = new KucoinSpotClient();
       const market = `${base}-USDT`;
       const res = await client.getOrderBookLevel100({ symbol: market });
+      if (!res.data || !Array.isArray(res.data.bids) || !Array.isArray(res.data.asks)) {
+        throw new Error(`No order book returned for ${market} on KuCoin`);
+      }
       return {
         exchange,
         market,
@@ -357,4 +363,45 @@ export async function fetchHyperliquidPerps(
 
   rows.sort((a, b) => b.dayNotionalVolumeUsd - a.dayNotionalVolumeUsd);
   return wanted ? rows : rows.slice(0, limit);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function readText(record: Record<string, unknown>, key: string): string | undefined {
+  const value = record[key];
+  return typeof value === "string" && value.trim() !== "" && value !== "OK" ? value : undefined;
+}
+
+/**
+ * Turn an exchange failure into a readable message. Several Siebly SDKs reject
+ * with a plain response object rather than an Error, which String() renders as
+ * "[object Object]".
+ */
+export function formatExchangeError(reason: unknown): string {
+  if (reason instanceof Error) return reason.message;
+  if (typeof reason === "string") return reason;
+  if (!isRecord(reason)) return String(reason);
+
+  const body = isRecord(reason.body) ? reason.body : undefined;
+  const messages: string[] = [];
+  const push = (value: string | undefined) => {
+    if (value && !messages.includes(value)) messages.push(value);
+  };
+  for (const key of ["retMsg", "msg", "message", "error"]) push(readText(reason, key));
+  if (body) {
+    for (const key of ["err-msg", "err_msg", "message", "msg"]) push(readText(body, key));
+  }
+  if (messages.length === 0) {
+    try {
+      return JSON.stringify(reason) ?? "Unknown exchange error";
+    } catch {
+      return "Unknown exchange error";
+    }
+  }
+  const code = body?.["err-code"] ?? body?.code ?? reason.retCode ?? reason.code;
+  return typeof code === "string" || typeof code === "number"
+    ? messages.join(": ") + " (code " + String(code) + ")"
+    : messages.join(": ");
 }

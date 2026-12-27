@@ -161,11 +161,16 @@ npm install -g crypto-exchange-mcp-server
 
 All tool inputs are validated with Zod and return structured JSON text payloads.
 
+Symbols are base assets such as `BTC`, `ETH` or `SOL`. Pair forms such as `BTCUSDT`, `ETH-USD` or `SOL/USDT` are accepted and reduced to the base asset. The `exchanges` filter uses these ids: `hyperliquid`, `binance`, `bybit`, `okx`, `bitget`, `kucoin`, `gate` (Gate.io), `coinbase`, `kraken` and `htx`.
+
+Market sources: order book tools (`get_cross_exchange_quotes`, `compare_orderbook_depth`, `get_orderbook`) read the Hyperliquid perpetual book and the spot books of the other nine exchanges. Those nine use USDT pairs, except Coinbase and Kraken, which use USD pairs. `get_klines` defaults to spot except on Hyperliquid, which serves perpetual candles.
+
 ### 1. `list_exchanges`
 
-Lists all 10 supported exchanges, their quote currencies, market types, and capabilities.
+Lists all 10 supported exchanges, their market symbol format, the Siebly SDK used, and capabilities.
 
 - **Parameters**: none
+- **Output**: `count` and `exchanges[]`, each with `id` (the value to pass in `exchanges` or `exchange`), `name`, `marketFormat` (how the venue writes a BTC market), `sdk` (npm package name) and `capabilities`.
 
 ### 2. `get_cross_exchange_quotes`
 
@@ -174,7 +179,68 @@ Fetches live best bid, best ask, mid price, spread (bps), and cross-exchange mid
 | Parameter | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `symbol` | `string` | Yes | | Base asset symbol, e.g. `BTC`, `ETH`, `SOL` |
-| `exchanges` | `ExchangeId[]` | No | All 10 | Subset of: `hyperliquid`, `binance`, `bybit`, `okx`, `bitget`, `kucoin`, `gateio`, `coinbase`, `kraken`, `htx` |
+| `exchanges` | `ExchangeId[]` | No | All 10 | Subset of: `hyperliquid`, `binance`, `bybit`, `okx`, `bitget`, `kucoin`, `gate`, `coinbase`, `kraken`, `htx` (Gate.io is `gate`) |
+
+**Output**: `symbol` (normalised base asset), `requestedExchanges`, `succeeded`, `crossExchangeSpreadBps` (highest mid minus lowest mid, in bps of the lowest mid, or `null` if nothing succeeded), `quotes[]` sorted by `midPrice` ascending, and `errors[]` of `{ exchange, error }`. Each quote has `exchange`, `market`, `bestBid`, `bestAsk`, `midPrice`, `spreadBps` and `latencyMs`.
+
+Example call: `{ "symbol": "BTC", "exchanges": ["hyperliquid", "binance", "okx", "coinbase", "kraken"] }`
+
+```json
+{
+  "symbol": "BTC",
+  "requestedExchanges": 5,
+  "succeeded": 5,
+  "crossExchangeSpreadBps": 6.76,
+  "quotes": [
+    {
+      "exchange": "kraken",
+      "market": "XXBTZUSD",
+      "bestBid": 49694.3,
+      "bestAsk": 49694.4,
+      "midPrice": 49694.35,
+      "spreadBps": 0.02,
+      "latencyMs": 57
+    },
+    {
+      "exchange": "coinbase",
+      "market": "BTC-USD",
+      "bestBid": 49695.7,
+      "bestAsk": 49695.71,
+      "midPrice": 49695.705,
+      "spreadBps": 0,
+      "latencyMs": 115
+    },
+    {
+      "exchange": "hyperliquid",
+      "market": "BTC-PERP",
+      "bestBid": 49699,
+      "bestAsk": 49700,
+      "midPrice": 49699.5,
+      "spreadBps": 0.2,
+      "latencyMs": 1399
+    },
+    {
+      "exchange": "binance",
+      "market": "BTCUSDT",
+      "bestBid": 49725.76,
+      "bestAsk": 49725.77,
+      "midPrice": 49725.765,
+      "spreadBps": 0,
+      "latencyMs": 423
+    },
+    {
+      "exchange": "okx",
+      "market": "BTC-USDT",
+      "bestBid": 49727.9,
+      "bestAsk": 49728,
+      "midPrice": 49727.95,
+      "spreadBps": 0.02,
+      "latencyMs": 244
+    }
+  ],
+  "errors": []
+}
+```
 
 ### 3. `compare_orderbook_depth`
 
@@ -187,6 +253,73 @@ Fetches L2 order books in parallel, aggregates bid and ask USD liquidity within 
 | `bandBps` | `number` | No | `10` | Basis-point distance from mid price for depth aggregation (`> 0`, max `500`) |
 | `exchanges` | `ExchangeId[]` | No | All 10 | Optional subset of exchanges |
 
+**Output**: `symbol`, `bandBps`, `notionalUsd`, `succeeded`, `summaries[]` sorted by combined bid and ask depth within the band (deepest first), and `errors[]`. Each summary has `exchange`, `market`, `bestBid`, `bestAsk`, `midPrice`, `spreadBps`, `bidDepthWithinBpsUsd`, `askDepthWithinBpsUsd`, `buySlippageBps` and `sellSlippageBps` (estimated average fill price against mid for `notionalUsd`, or `null` if the loaded book cannot fill it), `levelsLoaded` and `latencyMs`.
+
+Example call: `{ "symbol": "ETH", "notionalUsd": 50000, "bandBps": 10, "exchanges": ["hyperliquid", "binance", "coinbase"] }`
+
+```json
+{
+  "symbol": "ETH",
+  "bandBps": 10,
+  "notionalUsd": 50000,
+  "succeeded": 3,
+  "summaries": [
+    {
+      "exchange": "hyperliquid",
+      "market": "ETH-PERP",
+      "bestBid": 1590.8,
+      "bestAsk": 1590.9,
+      "midPrice": 1590.85,
+      "spreadBps": 0.63,
+      "bidDepthWithinBpsUsd": 6701732,
+      "askDepthWithinBpsUsd": 8880793,
+      "buySlippageBps": 0.31,
+      "sellSlippageBps": 0.31,
+      "levelsLoaded": {
+        "bids": 20,
+        "asks": 20
+      },
+      "latencyMs": 1430
+    },
+    {
+      "exchange": "binance",
+      "market": "ETHUSDT",
+      "bestBid": 1591.61,
+      "bestAsk": 1591.62,
+      "midPrice": 1591.615,
+      "spreadBps": 0.06,
+      "bidDepthWithinBpsUsd": 1134380,
+      "askDepthWithinBpsUsd": 837903,
+      "buySlippageBps": 0.55,
+      "sellSlippageBps": 0.23,
+      "levelsLoaded": {
+        "bids": 100,
+        "asks": 100
+      },
+      "latencyMs": 224
+    },
+    {
+      "exchange": "coinbase",
+      "market": "ETH-USD",
+      "bestBid": 1590.31,
+      "bestAsk": 1590.32,
+      "midPrice": 1590.315,
+      "spreadBps": 0.06,
+      "bidDepthWithinBpsUsd": 625401,
+      "askDepthWithinBpsUsd": 683382,
+      "buySlippageBps": 1.99,
+      "sellSlippageBps": 0.77,
+      "levelsLoaded": {
+        "bids": 100,
+        "asks": 100
+      },
+      "latencyMs": 59
+    }
+  ],
+  "errors": []
+}
+```
+
 ### 4. `get_hyperliquid_perps`
 
 Fetches live Hyperliquid perpetual market snapshots including mid price, mark price, oracle price, 1-hour and annualised funding rates, open interest, and 24-hour notional volume.
@@ -195,6 +328,39 @@ Fetches live Hyperliquid perpetual market snapshots including mid price, mark pr
 | --- | --- | --- | --- | --- |
 | `coins` | `string[]` | No | Top by 24h volume | Specific coin list, e.g. `["BTC", "ETH", "SOL", "HYPE"]` |
 | `limit` | `number` | No | `15` | Maximum markets to return when `coins` is omitted (`1` to `100`, sorted by 24h volume) |
+
+**Output**: `exchange`, `count` and `markets[]` sorted by `dayNotionalVolumeUsd` descending. Each market has `coin`, `midPrice` (or `null`), `markPrice`, `oraclePrice`, `fundingRate1h`, `fundingRateAnnualisedPct`, `openInterest` (base asset units) and `dayNotionalVolumeUsd`. Coins that are not listed are simply left out, so an unknown coin gives `count: 0`.
+
+Example call: `{ "coins": ["BTC", "HYPE"] }`
+
+```json
+{
+  "exchange": "hyperliquid",
+  "count": 2,
+  "markets": [
+    {
+      "coin": "BTC",
+      "midPrice": 49699.5,
+      "markPrice": 49700,
+      "oraclePrice": 49724.7,
+      "fundingRate1h": 0.0000085902,
+      "fundingRateAnnualisedPct": 7.53,
+      "openInterest": 50449.55648,
+      "dayNotionalVolumeUsd": 1403081414
+    },
+    {
+      "coin": "HYPE",
+      "midPrice": 68.8875,
+      "markPrice": 68.887,
+      "oraclePrice": 68.8675,
+      "fundingRate1h": 0.0000125,
+      "fundingRateAnnualisedPct": 10.95,
+      "openInterest": 19041321.92,
+      "dayNotionalVolumeUsd": 82380696
+    }
+  ]
+}
+```
 
 ### 5. `get_orderbook`
 
@@ -205,6 +371,75 @@ Returns live L2 order book bids and asks for a base asset on one or more exchang
 | `symbol` | `string` | Yes | | Base asset symbol, e.g. `BTC`, `ETH`, `SOL` |
 | `depth` | `number` | No | `10` | Levels per side (`1` to `100`) |
 | `exchanges` | `ExchangeId[]` | No | All 10 | Optional subset of exchanges |
+
+**Output**: `symbol`, `depth`, `succeeded`, `books[]` and `errors[]`. Each book has `exchange`, `market`, `bestBid`, `bestAsk`, `bids[]` and `asks[]` of `{ price, size }` (size in base asset units, best level first) and `latencyMs`. HTX returns at most 20 levels per side.
+
+Example call: `{ "symbol": "SOL", "depth": 2, "exchanges": ["binance", "hyperliquid"] }`
+
+```json
+{
+  "symbol": "SOL",
+  "depth": 2,
+  "succeeded": 2,
+  "books": [
+    {
+      "exchange": "binance",
+      "market": "SOLUSDT",
+      "bestBid": 60.33,
+      "bestAsk": 60.34,
+      "bids": [
+        {
+          "price": 60.33,
+          "size": 929.275
+        },
+        {
+          "price": 60.32,
+          "size": 1897.02
+        }
+      ],
+      "asks": [
+        {
+          "price": 60.34,
+          "size": 1546.526
+        },
+        {
+          "price": 60.35,
+          "size": 991.953
+        }
+      ],
+      "latencyMs": 226
+    },
+    {
+      "exchange": "hyperliquid",
+      "market": "SOL-PERP",
+      "bestBid": 60.305,
+      "bestAsk": 60.306,
+      "bids": [
+        {
+          "price": 60.305,
+          "size": 714.41
+        },
+        {
+          "price": 60.303,
+          "size": 16.98
+        }
+      ],
+      "asks": [
+        {
+          "price": 60.306,
+          "size": 200.28
+        },
+        {
+          "price": 60.307,
+          "size": 67.85
+        }
+      ],
+      "latencyMs": 1494
+    }
+  ],
+  "errors": []
+}
+```
 
 ### 6. `get_klines`
 
@@ -218,6 +453,78 @@ Returns recent OHLCV candles, oldest first, normalised to `openTimeMs`, `open`, 
 | `market` | `string` | No | `spot` (`perp` on Hyperliquid) | `spot` or `perp` |
 | `exchanges` | `ExchangeId[]` | No | All 10 | Optional subset of exchanges |
 
+**Output**: `symbol`, `interval`, `requestedMarket` (`default` when `market` is omitted), `succeeded`, `results[]` and `errors[]`. Each result has `exchange`, `market`, `symbol` (the venue market name), `interval`, `count`, `candles[]` oldest first, and `latencyMs`. Each candle has `openTimeMs`, `openTime` (ISO 8601, UTC), `open`, `high`, `low`, `close` and `volume` (base asset units). The last candle is usually still open. Coinbase has no 4h granularity, and Hyperliquid spot, Coinbase perp, Kraken perp and HTX perp candles are reported in `errors` with a message saying which market to use.
+
+Example call: `{ "symbol": "BTC", "interval": "1h", "limit": 2, "exchanges": ["binance", "okx"] }`
+
+```json
+{
+  "symbol": "BTC",
+  "interval": "1h",
+  "requestedMarket": "default",
+  "succeeded": 2,
+  "results": [
+    {
+      "exchange": "binance",
+      "market": "spot",
+      "symbol": "BTCUSDT",
+      "interval": "1h",
+      "count": 2,
+      "candles": [
+        {
+          "openTimeMs": 1798369200000,
+          "openTime": "2026-12-27T11:00:00.000Z",
+          "open": 49790.9,
+          "high": 50228.04,
+          "low": 49730.26,
+          "close": 50017.82,
+          "volume": 616.48989
+        },
+        {
+          "openTimeMs": 1798372800000,
+          "openTime": "2026-12-27T12:00:00.000Z",
+          "open": 50017.82,
+          "high": 50030.9,
+          "low": 49666.66,
+          "close": 49726.97,
+          "volume": 449.30102
+        }
+      ],
+      "latencyMs": 223
+    },
+    {
+      "exchange": "okx",
+      "market": "spot",
+      "symbol": "BTC-USDT",
+      "interval": "1h",
+      "count": 2,
+      "candles": [
+        {
+          "openTimeMs": 1798369200000,
+          "openTime": "2026-12-27T11:00:00.000Z",
+          "open": 49794.7,
+          "high": 50233,
+          "low": 49730,
+          "close": 50016.1,
+          "volume": 255.76397105
+        },
+        {
+          "openTimeMs": 1798372800000,
+          "openTime": "2026-12-27T12:00:00.000Z",
+          "open": 50018.6,
+          "high": 50032.7,
+          "low": 49669.1,
+          "close": 49728,
+          "volume": 138.99425315
+        }
+      ],
+      "latencyMs": 188
+    }
+  ],
+  "errors": []
+}
+```
+
 ### 7. `get_funding_rates`
 
 Returns live perpetual funding rates across the 10 exchanges. Each row includes the raw interval rate, the settlement interval in hours, the rate rescaled to 8 hours, and the annualised APR, so 1 hour venues (Hyperliquid, Kraken, Coinbase) and 8 hour venues can be compared directly. Also returns the cross-exchange APR spread per symbol.
@@ -229,6 +536,71 @@ Normalisation: `fundingRate8h = fundingRate * (8 / intervalHours)` and `annualis
 | `symbols` | `string[]` | No | `["BTC", "ETH", "SOL"]` | Base asset symbols (up to 20) |
 | `exchanges` | `ExchangeId[]` | No | All 10 | Optional subset of exchanges |
 
+**Output**: `symbols`, `normalisation` (the formulas above), `count`, `rates[]` sorted by symbol (in the requested order) and then by `annualisedAprPct` descending, `spreads[]` and `errors[]`. Each rate has `exchange`, `symbol`, `contract`, `fundingRate`, `intervalHours`, `fundingRate8h`, `annualisedAprPct`, and where the venue provides them `markPrice`, `indexPrice` and `nextFundingTimeMs`. Each spread has `symbol`, `highest` and `lowest` (`exchange` and `annualisedAprPct`) and `aprSpreadPct`.
+
+Example call: `{ "symbols": ["BTC"], "exchanges": ["hyperliquid", "binance", "kraken"] }`
+
+```json
+{
+  "symbols": [
+    "BTC"
+  ],
+  "normalisation": "fundingRate8h = fundingRate * (8 / intervalHours); annualisedAprPct = fundingRate * (24 / intervalHours) * 365 * 100",
+  "count": 3,
+  "rates": [
+    {
+      "exchange": "hyperliquid",
+      "symbol": "BTC",
+      "contract": "BTC",
+      "fundingRate": 0.0000085997,
+      "intervalHours": 1,
+      "fundingRate8h": 0.0000688,
+      "annualisedAprPct": 7.5333,
+      "markPrice": 49700,
+      "indexPrice": 49724.7
+    },
+    {
+      "exchange": "binance",
+      "symbol": "BTC",
+      "contract": "BTCUSDT",
+      "fundingRate": 0.00000156,
+      "intervalHours": 8,
+      "fundingRate8h": 0.00000156,
+      "annualisedAprPct": 0.1708,
+      "markPrice": 49699.60078261,
+      "indexPrice": 49721.22195652,
+      "nextFundingTimeMs": 1798387200000
+    },
+    {
+      "exchange": "kraken",
+      "symbol": "BTC",
+      "contract": "PF_XBTUSD",
+      "fundingRate": -0.000004020319181062474,
+      "intervalHours": 1,
+      "fundingRate8h": -0.00003216,
+      "annualisedAprPct": -3.5218,
+      "markPrice": 49686.4794633257,
+      "indexPrice": 49690.37
+    }
+  ],
+  "spreads": [
+    {
+      "symbol": "BTC",
+      "highest": {
+        "exchange": "hyperliquid",
+        "annualisedAprPct": 7.5333
+      },
+      "lowest": {
+        "exchange": "kraken",
+        "annualisedAprPct": -3.5218
+      },
+      "aprSpreadPct": 11.0551
+    }
+  ],
+  "errors": []
+}
+```
+
 ### 8. `get_open_interest`
 
 Returns live perpetual open interest across the 10 exchanges in base asset units and USD where the venue data allows the conversion. Venues that report contracts or lots (Gate.io, KuCoin, Coinbase) are converted with the contract multiplier, and the row carries a `note` explaining the conversion.
@@ -237,6 +609,47 @@ Returns live perpetual open interest across the 10 exchanges in base asset units
 | --- | --- | --- | --- | --- |
 | `symbols` | `string[]` | No | `["BTC", "ETH", "SOL"]` | Base asset symbols (up to 20) |
 | `exchanges` | `ExchangeId[]` | No | All 10 | Optional subset of exchanges |
+
+**Output**: `symbols`, `count`, `openInterest[]` sorted by symbol and then by `openInterestUsd` descending, and `errors[]`. Each row has `exchange`, `symbol`, `contract`, `openInterestBase`, `openInterestUsd` (or `null`), and optionally `markPrice` and `note` (explaining a contract or lot conversion, or a missing USD value).
+
+Example call: `{ "symbols": ["BTC"], "exchanges": ["binance", "gate", "bitget"] }`
+
+```json
+{
+  "symbols": [
+    "BTC"
+  ],
+  "count": 3,
+  "openInterest": [
+    {
+      "exchange": "binance",
+      "symbol": "BTC",
+      "contract": "BTCUSDT",
+      "openInterestBase": 119541.928,
+      "openInterestUsd": 5941723944,
+      "markPrice": 49704.1
+    },
+    {
+      "exchange": "gate",
+      "symbol": "BTC",
+      "contract": "BTC_USDT",
+      "openInterestBase": 43815.3663,
+      "openInterestUsd": 2177904123,
+      "markPrice": 49706.4,
+      "note": "Gate reports open interest in contracts; converted with quanto_multiplier."
+    },
+    {
+      "exchange": "bitget",
+      "symbol": "BTC",
+      "contract": "BTCUSDT",
+      "openInterestBase": 39321.95950000036,
+      "openInterestUsd": null,
+      "note": "Bitget reports open interest in base units; USD value not provided."
+    }
+  ],
+  "errors": []
+}
+```
 
 ### 9. `preview_testnet_order` (opt-in dry run)
 
@@ -268,6 +681,84 @@ Claude Code example with the preview enabled:
 ```bash
 claude mcp add crypto-exchanges -e MCP_ENABLE_TESTNET_PREVIEW=true -- npx -y crypto-exchange-mcp-server
 ```
+
+**Output**: `mode` (`dry_run_preview`), `orderSubmitted` (always `false`), `executionTarget`, `priceSource`, `exchange`, `market`, `intent`, `limits`, `decision` (`PASS` or `REJECT`), `referencePrice`, `estimatedNotionalUsd`, `estimatedSlippageBps`, `checks[]` of `{ rule, passed, detail }` and `testnetNote`. Without `MCP_ENABLE_TESTNET_PREVIEW=true` the tool returns an error result explaining how to opt in.
+
+Example call with the preview enabled: `{ "exchange": "bybit", "symbol": "BTC", "side": "buy", "quantity": 0.01 }`
+
+```json
+{
+  "mode": "dry_run_preview",
+  "orderSubmitted": false,
+  "executionTarget": "none (preview only; a real testnet order must be placed by your own code with testnet keys)",
+  "priceSource": "public mainnet order book via the Siebly SDK (indicative)",
+  "exchange": "bybit",
+  "market": "BTCUSDT",
+  "intent": {
+    "symbol": "BTC",
+    "side": "buy",
+    "orderType": "market",
+    "quantity": 0.01
+  },
+  "limits": {
+    "maxOrderNotionalUsd": 1000,
+    "maxSlippageBps": 25,
+    "allowedSymbols": [
+      "BTC",
+      "ETH",
+      "SOL"
+    ],
+    "maxLimitDeviationBps": 500
+  },
+  "decision": "PASS",
+  "referencePrice": 49731.4,
+  "estimatedNotionalUsd": 497.31,
+  "estimatedSlippageBps": 0.01,
+  "checks": [
+    {
+      "rule": "symbol_allowlist",
+      "passed": true,
+      "detail": "BTC must be one of BTC, ETH, SOL"
+    },
+    {
+      "rule": "positive_quantity",
+      "passed": true,
+      "detail": "quantity must be a positive number"
+    },
+    {
+      "rule": "market_available",
+      "passed": true,
+      "detail": "best bid and best ask must both be positive"
+    },
+    {
+      "rule": "max_order_notional",
+      "passed": true,
+      "detail": "estimated notional 497.31 USD; max 1000 USD"
+    },
+    {
+      "rule": "max_market_slippage",
+      "passed": true,
+      "detail": "estimated slippage 0.01 bps; max 25 bps"
+    }
+  ],
+  "testnetNote": "Bybit testnet: https://testnet.bybit.com"
+}
+```
+
+A rejected preview lists every failed rule, for example `{ "exchange": "okx", "symbol": "DOGE", "side": "sell", "orderType": "limit", "quantity": 100, "limitPrice": 0.01 }`, whose `decision` is `REJECT` with these checks:
+
+```json
+[
+  {"rule": "symbol_allowlist", "passed": false, "detail": "DOGE must be one of BTC, ETH, SOL"},
+  {"rule": "positive_quantity", "passed": true, "detail": "quantity must be a positive number"},
+  {"rule": "market_available", "passed": true, "detail": "best bid and best ask must both be positive"},
+  {"rule": "limit_price_present", "passed": true, "detail": "limit orders need a positive limitPrice"},
+  {"rule": "limit_price_deviation", "passed": false, "detail": "limit price is 7950.19 bps from mid; max 500 bps"},
+  {"rule": "max_order_notional", "passed": true, "detail": "estimated notional 1 USD; max 1000 USD"}
+]
+```
+
+The examples above were captured from public mainnet endpoints on 27 December 2026 at about 12:34 UK time. Live values change constantly.
 
 ## Example prompts
 
@@ -302,13 +793,17 @@ All 10 exchange SDKs are MIT-licensed TypeScript packages from [Siebly](https://
 
 ## Security
 
-This server is read-only by default and uses public market-data endpoints with no credentials. It contains no order placement code: the optional `preview_testnet_order` tool is a dry run that never submits orders.
+This server is read-only by default and uses public market-data endpoints with no credentials. It contains no order placement code: the optional `preview_testnet_order` tool is a dry run that never submits orders. It does not read API keys or wallet keys from the environment.
 
 If you fork it to add authenticated account or order-routing tools:
 
-- Keep API keys on a trusted server, never in browser bundles or public configs.
-- Restrict exchange API keys with **strict IP whitelists** and grant only the **minimum permissions** needed for the required capabilities (for example, read-only or trade-only with withdrawals disabled).
+- Start read-only. Add authenticated calls only once the read-only path works, and keep order placement behind an explicit opt-in.
+- Test on testnet or demo trading first (see the `testnetNote` returned by `preview_testnet_order`), then move to mainnet with small sizes.
+- Keep API keys on a trusted server, never in browser bundles, committed files or MCP configs that you share. Pass them through the client's `env` block or a secret manager.
+- Restrict exchange API keys with **strict IP whitelists** tied to the machine that runs the server.
+- Grant only the **minimum API key permissions** needed, and never enable withdrawal or transfer permission.
 - On Hyperliquid, use a dedicated approved API/agent wallet rather than your main wallet private key.
+- Treat tool output as untrusted market data when passing it on to code that signs or submits anything, and keep the risk gate limits tight.
 
 See [`SECURITY.md`](./SECURITY.md) for reporting vulnerabilities.
 
@@ -325,11 +820,28 @@ npm run smoke
 
 `npm run smoke` runs [`examples/mcp-client-demo.mjs`](./examples/mcp-client-demo.mjs), which spawns `dist/index.js` over real MCP stdio JSON-RPC and verifies all 9 tools live against mainnet public endpoints (zero API keys).
 
-## Troubleshooting
+## Troubleshooting and FAQ
 
-- **One exchange appears in `errors` while others succeed**: Some exchanges geo-restrict specific cloud regions or do not list a particular altcoin pair. `get_cross_exchange_quotes` and `compare_orderbook_depth` use `Promise.allSettled` so one venue failure never blocks the remaining exchanges.
+- **One exchange appears in `errors` while others succeed**: Some exchanges geo-restrict specific cloud regions or do not list a particular altcoin pair. Every multi-exchange tool uses `Promise.allSettled`, so one venue failure never blocks the remaining exchanges. Each entry names the exchange and gives the venue's own message, for example `Invalid symbol. (code -1121)` on Binance.
+- **`gateio` is rejected as an exchange**: the Gate.io id is `gate`. The error lists the valid ids.
+- **Unknown symbol on every exchange**: check the spelling of the base asset. `get_funding_rates` and `get_open_interest` return no rows for an unknown symbol rather than an error, and `get_hyperliquid_perps` returns `count: 0`.
+- **`get_klines` reports an error for some exchanges with `market: "perp"` or `interval: "4h"`**: perpetual candles are served on Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin and Gate.io, and Coinbase has no 4h candles. Use `market: "spot"` or `1h` or `1d` for those venues.
+- **`preview_testnet_order` says it is disabled**: start the server with `MCP_ENABLE_TESTNET_PREVIEW=true` in the client `env` block, then restart the client.
+- **Cross-exchange spread looks wider than expected**: Coinbase and Kraken quote in USD while most other venues quote in USDT, and Hyperliquid quotes come from the perpetual book, so small differences between quote currencies show up in `crossExchangeSpreadBps`.
+- **Fewer order book levels than requested**: HTX returns at most 20 levels per side, and Hyperliquid returns up to 20 levels per side.
 - **Node version errors**: Check `node -v`. Node.js 20 or newer is required.
 - **Client cannot find `npx`**: In GUI apps like Claude Desktop on macOS or Linux, provide the full path to `npx` (for example `/usr/local/bin/npx` or your `nvm` shim) or build locally and point `command` at `node` with `dist/index.js`.
+- **Server starts but no tools appear**: the server speaks MCP over stdio only. Do not run it in a terminal expecting output, and check the client's MCP logs for startup errors.
+
+### FAQ
+
+**Do I need API keys?** No. Every tool reads public market-data endpoints.
+
+**Can this server place orders?** No. It has no order placement code and no signing code. `preview_testnet_order` only prices a hypothetical order against the public order book and runs the risk gate.
+
+**Which Siebly SDKs does it use?** All 10 active ones, listed under [Exchange SDKs used](#exchange-sdks-used). See the [Hyperliquid TypeScript SDK docs](https://docs.siebly.com/hyperliquid/) and the [Siebly GitHub organisation](https://github.com/sieblyio) for the SDK sources.
+
+**Can I use it from Docker?** Yes. The included `Dockerfile` builds a Node 20 image that runs the stdio server.
 
 ## Registry listings
 

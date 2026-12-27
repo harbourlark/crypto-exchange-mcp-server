@@ -6,6 +6,7 @@ import {
   EXCHANGE_DESCRIPTORS,
   fetchExchangeOrderBook,
   fetchHyperliquidPerps,
+  formatExchangeError,
   normalizeBase,
 } from "./exchanges.js";
 import { bookToQuote, summarizeDepth } from "./metrics.js";
@@ -104,13 +105,7 @@ server.tool(
       if (outcome.status === "fulfilled") {
         quotes.push(bookToQuote(outcome.value));
       } else {
-        errors.push({
-          exchange: ex,
-          error:
-            outcome.reason instanceof Error
-              ? outcome.reason.message
-              : String(outcome.reason),
-        });
+        errors.push({ exchange: ex, error: formatExchangeError(outcome.reason) });
       }
     }
 
@@ -177,13 +172,7 @@ server.tool(
       if (outcome.status === "fulfilled") {
         summaries.push(summarizeDepth(outcome.value, bandBps, notionalUsd));
       } else {
-        errors.push({
-          exchange: ex,
-          error:
-            outcome.reason instanceof Error
-              ? outcome.reason.message
-              : String(outcome.reason),
-        });
+        errors.push({ exchange: ex, error: formatExchangeError(outcome.reason) });
       }
     }
 
@@ -232,7 +221,7 @@ server.tool(
       });
     } catch (err) {
       return errorResult(
-        `Hyperliquid request failed: ${err instanceof Error ? err.message : String(err)}`,
+        `Hyperliquid request failed: ${formatExchangeError(err)}`,
       );
     }
   },
@@ -256,7 +245,7 @@ function collectSettled<T>(
     } else {
       errors.push({
         exchange: ex,
-        error: outcome.reason instanceof Error ? outcome.reason.message : String(outcome.reason),
+        error: formatExchangeError(outcome.reason),
       });
     }
   });
@@ -302,7 +291,7 @@ server.tool(
       } else {
         errors.push({
           exchange: targets[i]!,
-          error: outcome.reason instanceof Error ? outcome.reason.message : String(outcome.reason),
+          error: formatExchangeError(outcome.reason),
         });
       }
     });
@@ -422,7 +411,7 @@ server.tool(
       );
       return jsonResult(result);
     } catch (err) {
-      return errorResult("Preview failed: " + (err instanceof Error ? err.message : String(err)));
+      return errorResult("Preview failed: " + formatExchangeError(err));
     }
   },
 );
