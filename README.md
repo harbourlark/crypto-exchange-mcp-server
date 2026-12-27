@@ -20,7 +20,7 @@ Looking for a dedicated Hyperliquid server with candles, funding history, predic
 - **Zero API keys required**: connects to public market-data endpoints with no credentials or wallet private keys.
 - **Read-only by default**: no order placement. The optional dry-run order preview is off unless you set `MCP_ENABLE_TESTNET_PREVIEW=true`, and it only evaluates a deterministic risk gate.
 - **10 exchanges in parallel**: compares live quotes and L2 order book depth across Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken, and HTX in a single tool call.
-- **Zero hardcoded API URLs**: every exchange request goes through its official typed Siebly SDK so base URLs, symbol formats, and response types stay maintained upstream.
+- **Zero hardcoded API URLs**: every exchange request goes through the leading community maintained open-source Siebly SDK for that exchange, so base URLs, symbol formats, and response types stay maintained upstream.
 - **Single-command install**: runs directly via `npx -y crypto-exchange-mcp-server` on Node.js 20+ with no clone or build step.
 
 ## Quick start (npx)
