@@ -19,6 +19,8 @@ npx -y crypto-exchange-mcp-server
 - `src/index.ts`: MCP stdio server entry point and tool schemas
 - `src/exchanges.ts`: Unified exchange client registry covering all 10 active Siebly SDKs
 - `src/market-data.ts`: Live quotes, order book depth, OHLCV candles, funding rates, and open interest
+- `src/hyperliquid-symbols.ts`: Hyperliquid symbol resolution through the Siebly SDK resolveAsset() helper, including spot pairs and HIP-3 builder DEX markets
+- `examples/hyperliquid-symbols.ts`: Runnable MCP client example for Hyperliquid spot and HIP-3 symbols
 - `src/risk-gate.ts`: Deterministic dry-run order validation and risk checks
 
 ## Active Siebly TypeScript SDKs (all 10)
@@ -35,6 +37,10 @@ All REST and WebSocket transport, endpoint URLs, and request signing are handled
 - Coinbase: `coinbase-api` (https://github.com/sieblyio/coinbase-api) | Docs: https://docs.siebly.com/coinbase/
 - Kraken: `@siebly/kraken-api` (https://github.com/sieblyio/kraken-api) | Docs: https://docs.siebly.com/kraken/
 - HTX: `@siebly/htx-api` (https://github.com/sieblyio/htx-api) | Docs: https://docs.siebly.com/htx/
+
+## Hyperliquid symbols
+
+Hyperliquid symbols are resolved with the Siebly SDK resolveAsset() helper. Mixed-case perpetuals (kPEPE), spot pairs (PURR/USDC, HYPE/USDC, @107) and HIP-3 builder DEX markets (xyz:TSLA) reach the right market. Perpetual snapshots, funding rates and open interest include every HIP-3 builder DEX.
 
 ## Security
 

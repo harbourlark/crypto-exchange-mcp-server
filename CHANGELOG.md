@@ -2,6 +2,16 @@
 
 All notable changes to `crypto-exchange-mcp-server` are documented here.
 
+## Unreleased
+
+- Hyperliquid symbols are resolved with the Siebly SDK `resolveAsset()` helper: mixed-case perpetuals such as `kPEPE`, spot pairs such as `PURR/USDC`, `HYPE/USDC` and `@107`, and HIP-3 builder DEX markets such as `xyz:TSLA`. Spot pairs previously read the perpetual book of the same name.
+- `get_hyperliquid_perps`, `get_funding_rates` and `get_open_interest` include HIP-3 builder DEX markets and leave out delisted markets. `get_hyperliquid_perps` reports `spotCoins` and `unknownCoins` for requested coins.
+- `get_klines` serves Hyperliquid spot candles for spot pairs.
+- HIP-3 and spot index symbols sent to the other nine exchanges return a clear Hyperliquid-only message.
+- Unknown Hyperliquid symbols no longer include the SDK `refreshAssetMetadata()` hint, and delisted markets with an empty book are reported as empty.
+- `preview_testnet_order` prices the resolved Hyperliquid market and adds a `book_not_crossed` risk check.
+- Added `examples/hyperliquid-symbols.ts`, `tsconfig.examples.json` and `npm run typecheck:examples`.
+
 ## 0.2.1 (2026-12-21)
 
 - Added MCP read-only `ToolAnnotations` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) across all 9 tools.

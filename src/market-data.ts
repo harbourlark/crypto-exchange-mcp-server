@@ -1,4 +1,3 @@
-import { RestClient as HyperliquidClient } from "@siebly/hyperliquid-api";
 import { MainClient as BinanceSpotClient, USDMClient as BinanceUsdmClient } from "binance";
 import { RestClientV5 as BybitClient } from "bybit-api";
 import { RestClient as OkxClient } from "okx-api";
@@ -14,7 +13,17 @@ import {
   DerivativesClient as KrakenDerivativesClient,
 } from "@siebly/kraken-api";
 import { SpotClient as HtxSpotClient, FuturesClient as HtxFuturesClient } from "@siebly/htx-api";
-import { normalizeBase } from "./exchanges.js";
+import {
+  hyperliquidOnlyMessage,
+  isHyperliquidOnlySymbol,
+  normalizeBase,
+} from "./exchanges.js";
+import {
+  hyperliquidClient,
+  loadHyperliquidPerpUniverse,
+  resolveHyperliquidMarket,
+  resolveHyperliquidPerpCoins,
+} from "./hyperliquid-symbols.js";
 import type { ExchangeId } from "./types.js";
 
 export type MarketKind = "spot" | "perp";
@@ -229,11 +238,22 @@ export async function fetchKlines(
   limit: number,
   marketKind?: MarketKind,
 ): Promise<KlineResult> {
+  if (exchange !== "hyperliquid" && isHyperliquidOnlySymbol(rawSymbol)) {
+    throw new Error(hyperliquidOnlyMessage(rawSymbol));
+  }
   const base = normalizeBase(rawSymbol);
-  const market: MarketKind =
+  let market: MarketKind =
     marketKind ?? (exchange === "hyperliquid" ? "perp" : "spot");
-  if (exchange === "hyperliquid" && market === "spot") {
-    throw new Error("Hyperliquid candles are served for perpetuals; use market=perp");
+  const hl = exchange === "hyperliquid" ? await resolveHyperliquidMarket(rawSymbol) : undefined;
+  if (hl) {
+    if (hl.kind === "spot") {
+      if (marketKind === "perp") {
+        throw new Error(rawSymbol.trim() + " is the Hyperliquid spot market " + hl.coin + "; omit market or use market=spot");
+      }
+      market = "spot";
+    } else if (marketKind === "spot") {
+      throw new Error(hl.coin + " is a Hyperliquid perpetual; use market=perp or omit market");
+    }
   }
   const started = performance.now();
   const n = Math.min(Math.max(limit, 1), 500);
@@ -242,11 +262,12 @@ export async function fetchKlines(
 
   switch (exchange) {
     case "hyperliquid": {
-      symbol = base;
-      const client = new HyperliquidClient();
+      if (!hl) throw new Error("Hyperliquid market was not resolved");
+      symbol = hl.coin;
+      const client = hyperliquidClient();
       const end = Date.now();
       const res = await client.getCandles({
-        coin: base,
+        coin: hl.coin,
         interval,
         startTime: end - INTERVAL_MS[interval] * (n + 1),
         endTime: end,
@@ -482,18 +503,14 @@ export async function fetchFundingRates(
 
   switch (exchange) {
     case "hyperliquid": {
-      const [meta, ctxs] = await new HyperliquidClient().getPerpAssetContexts();
-      for (let i = 0; i < meta.universe.length; i++) {
-        const asset = meta.universe[i];
-        const ctx = ctxs[i];
-        if (!asset || !ctx) continue;
-        const sym = asset.name.toUpperCase();
-        if (!wanted.has(sym)) continue;
-        const rate = optNum(ctx.funding);
+      const resolved = await resolveHyperliquidPerpCoins(symbols);
+      for (const entry of await loadHyperliquidPerpUniverse()) {
+        if (entry.isDelisted || !resolved.coins.has(entry.coin)) continue;
+        const rate = optNum(entry.ctx.funding);
         if (rate === undefined) continue;
-        out.push(fundingRow(exchange, sym, asset.name, rate, 1, {
-          markPrice: optNum(ctx.markPx),
-          indexPrice: optNum(ctx.oraclePx),
+        out.push(fundingRow(exchange, entry.coin, entry.coin, rate, 1, {
+          markPrice: optNum(entry.ctx.markPx),
+          indexPrice: optNum(entry.ctx.oraclePx),
         }));
       }
       break;
@@ -660,16 +677,13 @@ export async function fetchOpenInterest(
 
   switch (exchange) {
     case "hyperliquid": {
-      const set = new Set(wanted);
-      const [meta, ctxs] = await new HyperliquidClient().getPerpAssetContexts();
-      for (let i = 0; i < meta.universe.length; i++) {
-        const asset = meta.universe[i];
-        const ctx = ctxs[i];
-        if (!asset || !ctx || !set.has(asset.name.toUpperCase())) continue;
-        const oi = optNum(ctx.openInterest);
-        const mark = optNum(ctx.markPx);
+      const resolved = await resolveHyperliquidPerpCoins(symbols);
+      for (const entry of await loadHyperliquidPerpUniverse()) {
+        if (entry.isDelisted || !resolved.coins.has(entry.coin)) continue;
+        const oi = optNum(entry.ctx.openInterest);
+        const mark = optNum(entry.ctx.markPx);
         out.push({
-          exchange, symbol: asset.name.toUpperCase(), contract: asset.name,
+          exchange, symbol: entry.coin, contract: entry.coin,
           openInterestBase: oi ?? null,
           openInterestUsd: oi !== undefined && mark ? Math.round(oi * mark) : null,
           markPrice: mark,

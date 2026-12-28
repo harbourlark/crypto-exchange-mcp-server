@@ -28,6 +28,29 @@ import { ALL_EXCHANGES, type ExchangeId } from "./types.js";
 
 const exchangeEnum = z.enum(ALL_EXCHANGES);
 
+/**
+ * Symbol echoed in responses. Hyperliquid spot pairs (PURR/USDC, HYPE/USDC) and
+ * HIP-3 names (xyz:TSLA) keep their own form; everything else is reduced to the
+ * upper-case base asset as before.
+ */
+function displaySymbol(symbol: string): string {
+  const s = symbol.trim();
+  if (s.includes(":") || s.includes("/") || /^@\d+$/.test(s)) return s;
+  return normalizeBase(s);
+}
+
+/** Case-insensitive match that also treats BTCUSDT and BTC as the same request. */
+function sameSymbol(rowSymbol: string, requested: string): boolean {
+  const a = rowSymbol.toUpperCase();
+  const b = requested.toUpperCase();
+  return a === b || a === normalizeBase(requested) || normalizeBase(rowSymbol) === b;
+}
+
+function symbolOrder(wanted: readonly string[], rowSymbol: string): number {
+  const i = wanted.findIndex((w) => sameSymbol(rowSymbol, w));
+  return i < 0 ? wanted.length : i;
+}
+
 function jsonResult(data: unknown) {
   return {
     content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }],
@@ -88,12 +111,12 @@ server.tool(
   },
   READ_ONLY_NETWORK_ANNOTATIONS,
   async ({ symbol, exchanges }) => {
-    const base = normalizeBase(symbol);
+    const base = displaySymbol(symbol);
     const targets: readonly ExchangeId[] =
       exchanges && exchanges.length > 0 ? exchanges : ALL_EXCHANGES;
 
     const settled = await Promise.allSettled(
-      targets.map((ex) => fetchExchangeOrderBook(ex, base, 20)),
+      targets.map((ex) => fetchExchangeOrderBook(ex, symbol, 20)),
     );
 
     const quotes = [];
@@ -155,12 +178,12 @@ server.tool(
   },
   READ_ONLY_NETWORK_ANNOTATIONS,
   async ({ symbol, notionalUsd = 25_000, bandBps = 10, exchanges }) => {
-    const base = normalizeBase(symbol);
+    const base = displaySymbol(symbol);
     const targets: readonly ExchangeId[] =
       exchanges && exchanges.length > 0 ? exchanges : ALL_EXCHANGES;
 
     const settled = await Promise.allSettled(
-      targets.map((ex) => fetchExchangeOrderBook(ex, base, 100)),
+      targets.map((ex) => fetchExchangeOrderBook(ex, symbol, 100)),
     );
 
     const summaries = [];
@@ -213,11 +236,18 @@ server.tool(
   READ_ONLY_NETWORK_ANNOTATIONS,
   async ({ coins, limit = 15 }) => {
     try {
-      const markets = await fetchHyperliquidPerps(coins, limit);
+      const result = await fetchHyperliquidPerps(coins, limit);
       return jsonResult({
         exchange: "hyperliquid",
-        count: markets.length,
-        markets,
+        count: result.markets.length,
+        markets: result.markets,
+        ...(result.spotCoins.length > 0
+          ? {
+              spotCoins: result.spotCoins,
+              spotNote: "Spot pairs have no perpetual snapshot. Use get_orderbook or get_klines with exchanges: [hyperliquid] for spot prices and candles.",
+            }
+          : {}),
+        ...(result.unknownCoins.length > 0 ? { unknownCoins: result.unknownCoins } : {}),
       });
     } catch (err) {
       return errorResult(
@@ -269,10 +299,10 @@ server.tool(
   },
   READ_ONLY_NETWORK_ANNOTATIONS,
   async ({ symbol, depth = 10, exchanges }) => {
-    const base = normalizeBase(symbol);
+    const base = displaySymbol(symbol);
     const targets: readonly ExchangeId[] = exchanges && exchanges.length > 0 ? exchanges : ALL_EXCHANGES;
     const settled = await Promise.allSettled(
-      targets.map((ex) => fetchExchangeOrderBook(ex, base, Math.max(depth, 20))),
+      targets.map((ex) => fetchExchangeOrderBook(ex, symbol, Math.max(depth, 20))),
     );
     const books: Record<string, unknown>[] = [];
     const errors: { exchange: ExchangeId; error: string }[] = [];
@@ -311,10 +341,10 @@ server.tool(
   },
   READ_ONLY_NETWORK_ANNOTATIONS,
   async ({ symbol, interval = "1h", limit = 50, market, exchanges }) => {
-    const base = normalizeBase(symbol);
+    const base = displaySymbol(symbol);
     const targets: readonly ExchangeId[] = exchanges && exchanges.length > 0 ? exchanges : ALL_EXCHANGES;
     const settled = await Promise.allSettled(
-      targets.map((ex) => fetchKlines(ex, base, interval, limit, market)),
+      targets.map((ex) => fetchKlines(ex, symbol, interval, limit, market)),
     );
     const { rows, errors } = collectSettled<KlineResult>(targets, settled);
     return jsonResult({ symbol: base, interval, requestedMarket: market ?? "default", succeeded: rows.length, results: rows, errors });
@@ -330,13 +360,13 @@ server.tool(
   },
   READ_ONLY_NETWORK_ANNOTATIONS,
   async ({ symbols, exchanges }) => {
-    const wanted = (symbols && symbols.length > 0 ? symbols : ["BTC", "ETH", "SOL"]).map((s) => normalizeBase(s));
+    const wanted = (symbols && symbols.length > 0 ? symbols : ["BTC", "ETH", "SOL"]).map((s) => displaySymbol(s));
     const targets: readonly ExchangeId[] = exchanges && exchanges.length > 0 ? exchanges : ALL_EXCHANGES;
     const settled = await Promise.allSettled(targets.map((ex) => fetchFundingRates(ex, wanted)));
     const { rows, errors } = collectSettled<FundingRateRow>(targets, settled);
-    rows.sort((a, b) => wanted.indexOf(a.symbol) - wanted.indexOf(b.symbol) || b.annualisedAprPct - a.annualisedAprPct);
+    rows.sort((a, b) => symbolOrder(wanted, a.symbol) - symbolOrder(wanted, b.symbol) || b.annualisedAprPct - a.annualisedAprPct);
     const spreads = wanted.flatMap((sym) => {
-      const list = rows.filter((r) => r.symbol === sym);
+      const list = rows.filter((r) => sameSymbol(r.symbol, sym));
       if (list.length < 2) return [];
       const sorted = [...list].sort((a, b) => b.annualisedAprPct - a.annualisedAprPct);
       const highest = sorted[0]!;
@@ -368,11 +398,11 @@ server.tool(
   },
   READ_ONLY_NETWORK_ANNOTATIONS,
   async ({ symbols, exchanges }) => {
-    const wanted = (symbols && symbols.length > 0 ? symbols : ["BTC", "ETH", "SOL"]).map((s) => normalizeBase(s));
+    const wanted = (symbols && symbols.length > 0 ? symbols : ["BTC", "ETH", "SOL"]).map((s) => displaySymbol(s));
     const targets: readonly ExchangeId[] = exchanges && exchanges.length > 0 ? exchanges : ALL_EXCHANGES;
     const settled = await Promise.allSettled(targets.map((ex) => fetchOpenInterest(ex, wanted)));
     const { rows, errors } = collectSettled<OpenInterestRow>(targets, settled);
-    rows.sort((a, b) => wanted.indexOf(a.symbol) - wanted.indexOf(b.symbol) || (b.openInterestUsd ?? 0) - (a.openInterestUsd ?? 0));
+    rows.sort((a, b) => symbolOrder(wanted, a.symbol) - symbolOrder(wanted, b.symbol) || (b.openInterestUsd ?? 0) - (a.openInterestUsd ?? 0));
     return jsonResult({ symbols: wanted, count: rows.length, openInterest: rows, errors });
   },
 );
@@ -401,12 +431,12 @@ server.tool(
     try {
       const result = await previewTestnetOrder(
         exchange,
-        { symbol: normalizeBase(symbol), side, orderType, quantity, limitPrice },
+        { symbol: symbol.trim(), side, orderType, quantity, limitPrice },
         {
           ...DEFAULT_RISK_LIMITS,
           ...(maxOrderNotionalUsd ? { maxOrderNotionalUsd } : {}),
           ...(maxSlippageBps ? { maxSlippageBps } : {}),
-          ...(allowedSymbols && allowedSymbols.length > 0 ? { allowedSymbols } : {}),
+          ...(allowedSymbols && allowedSymbols.length > 0 ? { allowedSymbols: allowedSymbols.map(displaySymbol) } : {}),
         },
       );
       return jsonResult(result);

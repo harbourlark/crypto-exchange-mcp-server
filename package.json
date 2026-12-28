@@ -13,7 +13,9 @@
     "start": "node dist/index.js",
     "smoke": "node examples/mcp-client-demo.mjs",
     "test": "tsc && node --test dist/*.test.js",
-    "prepublishOnly": "npm run typecheck && npm test"
+    "prepublishOnly": "npm run typecheck && npm test",
+    "typecheck:examples": "tsc -p tsconfig.examples.json --strict",
+    "example:hyperliquid-symbols": "npm run build && node --experimental-strip-types examples/hyperliquid-symbols.ts"
   },
   "keywords": [
     "mcp",

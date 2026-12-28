@@ -7,7 +7,7 @@ import {
   isTestnetPreviewEnabled,
 } from "./risk-gate.js";
 import { bookToQuote, summarizeDepth } from "./metrics.js";
-import { normalizeBase } from "./exchanges.js";
+import { formatExchangeError, isHyperliquidOnlySymbol, normalizeBase } from "./exchanges.js";
 
 test("funding normalisation: 1h rate scaled to 8h and APR", () => {
   assert.equal(to8hRate(0.0000125, 1), 0.0001);
@@ -94,4 +94,38 @@ test("testnet preview is opt-in via env", () => {
   assert.equal(isTestnetPreviewEnabled({}), false);
   assert.equal(isTestnetPreviewEnabled({ MCP_ENABLE_TESTNET_PREVIEW: "false" }), false);
   assert.equal(isTestnetPreviewEnabled({ MCP_ENABLE_TESTNET_PREVIEW: "TRUE" }), true);
+});
+
+test("Hyperliquid-only symbol detection", () => {
+  assert.equal(isHyperliquidOnlySymbol("xyz:TSLA"), true);
+  assert.equal(isHyperliquidOnlySymbol(" @107 "), true);
+  assert.equal(isHyperliquidOnlySymbol("HYPE/USDC"), false);
+  assert.equal(isHyperliquidOnlySymbol("BTC"), false);
+});
+
+test("exchange errors drop the SDK refreshAssetMetadata hint", () => {
+  assert.equal(
+    formatExchangeError(new Error('Unknown Hyperliquid asset "NOPE". Call refreshAssetMetadata() after a new listing.')),
+    'Unknown Hyperliquid asset "NOPE".',
+  );
+  assert.equal(formatExchangeError({ code: -1121, msg: "Invalid symbol." }), "Invalid symbol. (code -1121)");
+  assert.equal(formatExchangeError({ retCode: 10001, retMsg: "Not supported symbols" }), "Not supported symbols (code 10001)");
+});
+
+test("risk gate rejects a crossed order book", () => {
+  const crossed = { bestBid: 100.2, bestAsk: 100.1, bids: [{ price: 100.2, size: 10 }], asks: [{ price: 100.1, size: 10 }] };
+  const d = evaluateRiskGate({ symbol: "BTC", side: "buy", orderType: "market", quantity: 1 }, crossed);
+  assert.equal(d.decision, "REJECT");
+  assert.equal(d.checks.find((c) => c.rule === "book_not_crossed")?.passed, false);
+  const ok = evaluateRiskGate({ symbol: "BTC", side: "buy", orderType: "market", quantity: 1 }, market);
+  assert.equal(ok.checks.find((c) => c.rule === "book_not_crossed")?.passed, true);
+});
+
+test("risk gate allowlist matches mixed-case Hyperliquid coins", () => {
+  const d = evaluateRiskGate(
+    { symbol: "kPEPE", side: "buy", orderType: "limit", quantity: 1000, limitPrice: 100 },
+    market,
+    { ...DEFAULT_RISK_LIMITS, allowedSymbols: ["KPEPE"] },
+  );
+  assert.equal(d.checks.find((c) => c.rule === "symbol_allowlist")?.passed, true);
 });

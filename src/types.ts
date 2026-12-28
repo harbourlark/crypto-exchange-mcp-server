@@ -62,4 +62,6 @@ export interface HyperliquidPerpSnapshot {
   fundingRateAnnualisedPct: number;
   openInterest: number;
   dayNotionalVolumeUsd: number;
+  /** HIP-3 builder DEX name, present only for HIP-3 markets. */
+  dex?: string;
 }

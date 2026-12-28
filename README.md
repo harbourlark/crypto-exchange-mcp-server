@@ -161,9 +161,76 @@ npm install -g crypto-exchange-mcp-server
 
 All tool inputs are validated with Zod and return structured JSON text payloads.
 
-Symbols are base assets such as `BTC`, `ETH` or `SOL`. Pair forms such as `BTCUSDT`, `ETH-USD` or `SOL/USDT` are accepted and reduced to the base asset. The `exchanges` filter uses these ids: `hyperliquid`, `binance`, `bybit`, `okx`, `bitget`, `kucoin`, `gate` (Gate.io), `coinbase`, `kraken` and `htx`.
+Symbols are base assets such as `BTC`, `ETH` or `SOL`. Pair forms such as `BTCUSDT`, `ETH-USD` or `SOL/USDT` are accepted and reduced to the base asset. Hyperliquid spot pairs such as `PURR/USDC` or `HYPE/USDC` and HIP-3 names such as `xyz:TSLA` keep their Hyperliquid meaning (see below). The `exchanges` filter uses these ids: `hyperliquid`, `binance`, `bybit`, `okx`, `bitget`, `kucoin`, `gate` (Gate.io), `coinbase`, `kraken` and `htx`.
 
-Market sources: order book tools (`get_cross_exchange_quotes`, `compare_orderbook_depth`, `get_orderbook`) read the Hyperliquid perpetual book and the spot books of the other nine exchanges. Those nine use USDT pairs, except Coinbase and Kraken, which use USD pairs. `get_klines` defaults to spot except on Hyperliquid, which serves perpetual candles.
+### Hyperliquid symbols: mixed-case perpetuals, spot pairs and HIP-3 markets
+
+Hyperliquid coin names are case-sensitive, and Hyperliquid also lists spot pairs and HIP-3 builder DEX perpetuals. Every tool resolves Hyperliquid symbols with the Siebly SDK `resolveAsset()` helper (`@siebly/hyperliquid-api`), so the symbol is matched to the canonical coin before any request:
+
+| Symbol as typed | Hyperliquid market | Notes |
+| --- | --- | --- |
+| `BTC`, `BTCUSDT`, `BTC-PERP` | `BTC` perpetual | Pair and `-PERP` forms still resolve to the perpetual |
+| `kPEPE`, `KPEPE` | `kPEPE` perpetual | Mixed-case coins keep their canonical case in responses |
+| `PURR/USDC` | `PURR/USDC` spot | Previously read the PURR perpetual book |
+| `HYPE/USDC`, `@107` | `@107` spot (HYPE/USDC) | Spot index names |
+| `xyz:TSLA`, `XYZ:NVDA` | `xyz:TSLA`, `xyz:NVDA` (HIP-3) | Builder DEX perpetuals, with funding and open interest |
+| `#10` | rejected | Outcome markets are not covered |
+
+On Hyperliquid, `get_orderbook`, `get_cross_exchange_quotes` and `compare_orderbook_depth` read the resolved perpetual, spot or HIP-3 book, and `get_klines` returns spot candles for spot pairs and perpetual candles otherwise. `get_hyperliquid_perps`, `get_funding_rates` and `get_open_interest` cover the default perpetual DEX and every HIP-3 builder DEX (391 active markets, 214 of them HIP-3, on 28 Dec 2026), and leave out delisted markets. `get_hyperliquid_perps` reports requested spot pairs in `spotCoins` and unresolved coins in `unknownCoins`.
+
+For the other nine exchanges, a spot pair such as `HYPE/USDC` is reduced to its base asset as before. HIP-3 names (`xyz:TSLA`) and spot index names (`@107`) only exist on Hyperliquid, so those nine return `xyz:TSLA is a Hyperliquid market name (HIP-3 builder DEX or spot index). Query it with exchanges: ["hyperliquid"].` instead of an invalid-symbol error. Unknown Hyperliquid symbols return a message that lists the accepted forms, without the SDK `refreshAssetMetadata()` hint.
+
+The dry-run `preview_testnet_order` prices the resolved Hyperliquid market, checks the allowlist against that market name, and adds a `book_not_crossed` rule that rejects a book whose best bid is not below its best ask.
+
+Runnable example: [`examples/hyperliquid-symbols.ts`](./examples/hyperliquid-symbols.ts) (`npm run example:hyperliquid-symbols`, type-checked with `npm run typecheck:examples`). Output captured from public mainnet data on 28 Dec 2026 at 00:19 UK:
+
+```text
+Order books on Hyperliquid (symbol as typed -> market)
+  KPEPE      -> kPEPE-PERP  bid 0.00375  ask 0.003751
+  PURR/USDC  -> PURR/USDC (spot)  bid 0.076093  ask 0.076211
+  HYPE/USDC  -> HYPE/USDC (spot @107)  bid 69.52  ask 69.523
+  xyz:TSLA   -> xyz:TSLA (HIP-3)  bid 392.91  ask 392.92
+  XYZ:NVDA   -> xyz:NVDA (HIP-3)  bid 142.06  ask 142.07
+
+Same symbols across all 10 exchanges
+  HYPE/USDC: 10 of 10 exchanges quoted
+  xyz:TSLA: 1 of 10 exchanges quoted
+    binance: xyz:TSLA is a Hyperliquid market name (HIP-3 builder DEX or spot index). Query it with exchanges: ["hyperliquid"].
+    bybit: xyz:TSLA is a Hyperliquid market name (HIP-3 builder DEX or spot index). Query it with exchanges: ["hyperliquid"].
+    ... 7 more with the same reason
+
+Candles (1h, last close)
+  KPEPE      -> kPEPE (perp) close 0.003751
+  HYPE/USDC  -> @107 (spot) close 69.524
+  xyz:TSLA   -> xyz:TSLA (perp) close 392.9
+
+get_hyperliquid_perps top 100 by 24h volume: 100 markets, 52 of them HIP-3
+  HIP-3 in the top 100: xyz:XYZ100, xyz:SP500, xyz:NVDA, xyz:ANT, xyz:SKHX, xyz:CL
+  coins [KPEPE, XYZ:NVDA, PURR/USDC, NOPE] -> xyz:NVDA mid 142.085, kPEPE mid 0.003751; spotCoins ["PURR/USDC"]; unknownCoins ["NOPE"]
+
+Funding for KPEPE and xyz:TSLA:
+  hyperliquid kPEPE     -20.439% APR
+  hyperliquid xyz:TSLA  5.475% APR
+
+Unknown symbol NOTACOIN on each exchange:
+  hyperliquid Unknown Hyperliquid asset "NOTACOIN". Use a perpetual such as BTC or kPEPE, a spot pair such as PURR/USDC, HYPE/USDC or @107, or a HIP-3 market such as xyz:TSLA.
+  binance     Invalid symbol. (code -1121)
+  bybit       No order book returned for NOTACOINUSDT on Bybit: Not supported symbols (code 10001)
+  okx         Instrument ID does not exist. (code 51001)
+  bitget      Bad Request: Parameter NOTACOINUSDT does not exist (code 40034)
+  kucoin      No order book returned for NOTACOIN-USDT on KuCoin
+  gate        Bad Request: Invalid currency NOTACOIN (code 400)
+  coinbase    Not Found: valid product_id is required (code 404)
+  kraken      EQuery:Unknown asset pair (code 200)
+  htx         invalid symbol (code invalid-parameter)
+
+Dry-run order previews (MCP_ENABLE_TESTNET_PREVIEW=true, nothing is submitted)
+  KPEPE      -> kPEPE-PERP priced at 0.003752: PASS
+  PURR/USDC  -> PURR/USDC (spot) priced at 0.076211: PASS
+  xyz:NVDA   -> xyz:NVDA (HIP-3) priced at 142.03: PASS
+```
+
+Market sources: order book tools (`get_cross_exchange_quotes`, `compare_orderbook_depth`, `get_orderbook`) read the Hyperliquid perpetual book (or the resolved spot or HIP-3 book, see above) and the spot books of the other nine exchanges. Those nine use USDT pairs, except Coinbase and Kraken, which use USD pairs. `get_klines` defaults to spot except on Hyperliquid, which serves perpetual candles.
 
 ### 1. `list_exchanges`
 

@@ -96,6 +96,15 @@ export function evaluateRiskGate(
   });
 
   checks.push({
+    rule: "book_not_crossed",
+    passed: !(market.bestBid > 0 && market.bestAsk > 0 && market.bestBid >= market.bestAsk),
+    detail:
+      market.bestBid > 0 && market.bestAsk > 0 && market.bestBid >= market.bestAsk
+        ? "best bid " + market.bestBid + " is not below best ask " + market.bestAsk + "; the book looks crossed or stale"
+        : "best bid must be below best ask",
+  });
+
+  checks.push({
     rule: "positive_quantity",
     passed: Number.isFinite(intent.quantity) && intent.quantity > 0,
     detail: "quantity must be a positive number",
@@ -187,8 +196,11 @@ export async function previewTestnetOrder(
   limits: RiskLimits,
 ) {
   const book = await fetchExchangeOrderBook(exchange, intent.symbol, 100);
+  // Use the market the book actually came from (e.g. kPEPE, PURR/USDC, xyz:TSLA on
+  // Hyperliquid) so the allowlist check names the market being priced.
+  const pricedIntent: OrderIntent = { ...intent, symbol: book.symbol };
   const decision = evaluateRiskGate(
-    intent,
+    pricedIntent,
     {
       bestBid: book.bids[0]?.price ?? 0,
       bestAsk: book.asks[0]?.price ?? 0,
@@ -204,7 +216,7 @@ export async function previewTestnetOrder(
     priceSource: "public mainnet order book via the Siebly SDK (indicative)",
     exchange,
     market: book.market,
-    intent,
+    intent: pricedIntent,
     limits,
     ...decision,
     testnetNote: TESTNET_NOTES[exchange] ?? null,

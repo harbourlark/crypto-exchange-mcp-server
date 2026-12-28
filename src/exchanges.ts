@@ -1,4 +1,3 @@
-import { RestClient as HyperliquidClient } from "@siebly/hyperliquid-api";
 import { MainClient as BinanceClient } from "binance";
 import { RestClientV5 as BybitClient } from "bybit-api";
 import { RestClient as OkxClient } from "okx-api";
@@ -14,6 +13,16 @@ import type {
   HyperliquidPerpSnapshot,
   NormalizedOrderBook,
 } from "./types.js";
+import {
+  hyperliquidClient,
+  hyperliquidOnlyMessage,
+  isHyperliquidOnlySymbol,
+  loadHyperliquidPerpUniverse,
+  resolveHyperliquidMarket,
+  resolveHyperliquidPerpCoins,
+} from "./hyperliquid-symbols.js";
+
+export { hyperliquidOnlyMessage, isHyperliquidOnlySymbol } from "./hyperliquid-symbols.js";
 
 export interface ExchangeDescriptor {
   id: ExchangeId;
@@ -122,21 +131,28 @@ export async function fetchExchangeOrderBook(
   rawSymbol: string,
   depth = 50,
 ): Promise<NormalizedOrderBook> {
+  if (exchange !== "hyperliquid" && isHyperliquidOnlySymbol(rawSymbol)) {
+    throw new Error(hyperliquidOnlyMessage(rawSymbol));
+  }
   const base = normalizeBase(rawSymbol);
   const started = performance.now();
 
   switch (exchange) {
     case "hyperliquid": {
-      const client = new HyperliquidClient();
-      const book = await client.getOrderBook({ coin: base });
+      const client = hyperliquidClient();
+      const hl = await resolveHyperliquidMarket(rawSymbol);
+      const book = await client.getOrderBook({ coin: hl.coin });
       if (!book || !book.levels) {
-        throw new Error(`No order book returned for ${base} on Hyperliquid`);
+        throw new Error(`No order book returned for ${hl.coin} on Hyperliquid`);
       }
       const [rawBids, rawAsks] = book.levels;
+      if (rawBids.length === 0 && rawAsks.length === 0) {
+        throw new Error(`The order book for ${hl.coin} on Hyperliquid is empty (the market may be delisted)`);
+      }
       return {
         exchange,
-        market: `${base}-PERP`,
-        symbol: base,
+        market: hl.market,
+        symbol: hl.coin,
         bids: rawBids.map((l) => ({ price: Number(l.px), size: Number(l.sz) })),
         asks: rawAsks.map((l) => ({ price: Number(l.px), size: Number(l.sz) })),
         latencyMs: Math.round(performance.now() - started),
@@ -330,27 +346,30 @@ export async function fetchExchangeOrderBook(
   }
 }
 
+export interface HyperliquidPerpsResult {
+  markets: HyperliquidPerpSnapshot[];
+  /** Requested coins that are Hyperliquid spot pairs, which have no perpetual snapshot. */
+  spotCoins: string[];
+  /** Requested coins that could not be resolved. */
+  unknownCoins: string[];
+}
+
 export async function fetchHyperliquidPerps(
   coins?: string[],
   limit = 15,
-): Promise<HyperliquidPerpSnapshot[]> {
-  const client = new HyperliquidClient();
-  const [meta, contexts] = await client.getPerpAssetContexts();
-  const wanted =
-    coins && coins.length > 0
-      ? new Set(coins.map((c) => normalizeBase(c)))
-      : null;
+): Promise<HyperliquidPerpsResult> {
+  const universe = await loadHyperliquidPerpUniverse();
+  const filtered = coins !== undefined && coins.length > 0;
+  const resolved = filtered ? await resolveHyperliquidPerpCoins(coins) : null;
 
   const rows: HyperliquidPerpSnapshot[] = [];
-  for (let i = 0; i < meta.universe.length; i++) {
-    const asset = meta.universe[i];
-    const ctx = contexts[i];
-    if (!asset || !ctx) continue;
-    if (wanted && !wanted.has(asset.name.toUpperCase())) continue;
-
+  for (const entry of universe) {
+    if (entry.isDelisted) continue;
+    if (resolved && !resolved.coins.has(entry.coin)) continue;
+    const ctx = entry.ctx;
     const fundingRate1h = Number(ctx.funding);
     rows.push({
-      coin: asset.name,
+      coin: entry.coin,
       midPrice: ctx.midPx ? Number(ctx.midPx) : null,
       markPrice: Number(ctx.markPx),
       oraclePrice: Number(ctx.oraclePx),
@@ -358,11 +377,23 @@ export async function fetchHyperliquidPerps(
       fundingRateAnnualisedPct: Number((fundingRate1h * 24 * 365 * 100).toFixed(2)),
       openInterest: Number(ctx.openInterest),
       dayNotionalVolumeUsd: Math.round(Number(ctx.dayNtlVlm)),
+      ...(entry.dex ? { dex: entry.dex } : {}),
     });
   }
 
   rows.sort((a, b) => b.dayNotionalVolumeUsd - a.dayNotionalVolumeUsd);
-  return wanted ? rows : rows.slice(0, limit);
+  return {
+    markets: resolved ? rows : rows.slice(0, limit),
+    spotCoins: resolved?.spot ?? [],
+    unknownCoins: resolved?.unknown ?? [],
+  };
+}
+
+/** Remove SDK developer hints that are not useful to an MCP client. */
+export function stripSdkHints(message: string): string {
+  return message
+    .replace(/\s*Call refreshAssetMetadata\(\) after a new listing\.?/g, "")
+    .trim();
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -380,7 +411,7 @@ function readText(record: Record<string, unknown>, key: string): string | undefi
  * "[object Object]".
  */
 export function formatExchangeError(reason: unknown): string {
-  if (reason instanceof Error) return reason.message;
+  if (reason instanceof Error) return stripSdkHints(reason.message);
   if (typeof reason === "string") return reason;
   if (!isRecord(reason)) return String(reason);
 
