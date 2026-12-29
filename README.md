@@ -9,7 +9,7 @@
 
 A lightweight, strictly read-only Model Context Protocol (MCP) server in TypeScript for live crypto market data across **10 major exchanges**: **Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken, and HTX**.
 
-Query cross-exchange quotes, spread dispersion, L2 order books and depth, OHLCV candles, perpetual funding rates normalised across venues, open interest, and Hyperliquid perpetual snapshots from Claude Desktop, Claude Code, OpenAI Codex CLI, Gemini CLI, OpenCode, Cursor, VS Code, Windsurf, or any MCP-compatible client.
+Query cross-exchange quotes, spread dispersion, L2 order books and depth, recent trades, OHLCV candles, perpetual funding rates normalised across venues, open interest, and Hyperliquid perpetual snapshots from Claude Desktop, Claude Code, OpenAI Codex CLI, Gemini CLI, OpenCode, Cursor, VS Code, Windsurf, or any MCP-compatible client.
 
 Built in TypeScript on top of all 10 active [Siebly](https://siebly.io) exchange SDKs ([docs.siebly.com](https://docs.siebly.com/), [siebly.com](https://siebly.com)) and `@modelcontextprotocol/sdk`.
 
@@ -825,6 +825,52 @@ A rejected preview lists every failed rule, for example `{ "exchange": "okx", "s
 ]
 ```
 
+### 10. `get_recent_trades`
+
+Fetches recent public trades in parallel from Hyperliquid (perpetuals by default, or a spot pair or HIP-3 market), and the spot markets of Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken and HTX. No API key is needed. SDK documentation: [docs.siebly.com](https://docs.siebly.com/).
+
+Every trade has `id`, taker `side` (`buy` or `sell`), `price`, `size` in base asset units, `notional` (price multiplied by size) and a UTC time. The tool converts Hyperliquid's `B`/`A` values, Binance's buyer-maker flag and Coinbase's maker side so that all ten exchanges report the taker.
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `symbol` | `string` | Yes | | Base asset, or a Hyperliquid market such as `HYPE/USDC` or `xyz:TSLA` |
+| `limit` | `integer` | No | 20 | Most recent trades to sample per exchange (1 to 100) |
+| `side` | `"buy"` or `"sell"` | No | Both | Filter the sample by taker side |
+| `minNotional` | `number` | No | 0 | Filter the sample to trades of at least this value in quote currency |
+| `includeTrades` | `boolean` | No | `true` | Set to `false` to return summaries only |
+| `exchanges` | `ExchangeId[]` | No | All 10 | Optional subset of exchanges |
+
+**Output**: `results[]` with the exchange, market, quote currency, number of sampled and skipped trades, a `summary` and the individual trades (newest first). Each summary includes buy and sell volume, `volumeDelta` (buy minus sell volume), notional, `vwap`, high, low and the time window covered. `combined` aggregates the matching trades across exchanges, and `errors[]` lists exchanges that failed; other exchanges still return their data.
+
+Filters apply after taking the latest `limit` trades. Each exchange covers a different time window, and some return fewer trades than requested: Hyperliquid usually returns 10, and Bybit returns at most 60 spot trades. Combined notional treats USD, USDT and USDC as equivalent.
+
+Example call: `{ "symbol": "BTC", "limit": 20, "exchanges": ["hyperliquid"], "includeTrades": false }`
+
+Summary returned on 29 December 2026:
+
+```json
+{
+  "count": 10,
+  "buyCount": 1,
+  "sellCount": 9,
+  "buyVolume": 0.03393,
+  "sellVolume": 0.10506,
+  "totalVolume": 0.13899,
+  "volumeDelta": -0.07113,
+  "buyNotional": 1638.8529,
+  "sellNotional": 5073.4867,
+  "totalNotional": 6712.3396,
+  "vwap": 48293.6873156,
+  "lastPrice": 48290,
+  "high": 48301,
+  "low": 48290,
+  "from": "2026-12-29T14:39:58.240Z",
+  "to": "2026-12-29T14:39:59.364Z"
+}
+```
+
+From a checkout, run `npm run build && node examples/recent-trades.ts ETH` to print a comparison table (use `node --experimental-strip-types examples/recent-trades.ts ETH` on Node.js 20).
+
 The examples above were captured from public mainnet endpoints on 27 December 2026 at about 12:34 UK time. Live values change constantly.
 
 ## Example prompts
@@ -885,7 +931,7 @@ npm run build
 npm run smoke
 ```
 
-`npm run smoke` runs [`examples/mcp-client-demo.mjs`](./examples/mcp-client-demo.mjs), which spawns `dist/index.js` over real MCP stdio JSON-RPC and verifies all 9 tools live against mainnet public endpoints (zero API keys).
+`npm run smoke` runs [`examples/mcp-client-demo.mjs`](./examples/mcp-client-demo.mjs), which spawns `dist/index.js` over real MCP stdio JSON-RPC and verifies all 10 tools live against mainnet public endpoints (zero API keys).
 
 ## Troubleshooting and FAQ
 

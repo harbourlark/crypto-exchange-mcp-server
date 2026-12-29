@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Live MCP stdio client demo and smoke check for crypto-exchange-mcp-server.
- * Spawns dist/index.js over stdio JSON-RPC and calls all 9 tools against live
+ * Spawns dist/index.js over stdio JSON-RPC and calls all 10 tools against live
  * public mainnet endpoints (zero API keys required).
  */
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -39,8 +39,8 @@ async function main() {
   try {
     const listed = await client.listTools();
     const names = listed.tools.map((t) => t.name);
-    if (names.length !== 9) {
-      throw new Error(`Expected 9 tools, got ${names.length}: ${names.join(", ")}`);
+    if (names.length !== 10) {
+      throw new Error(`Expected 10 tools, got ${names.length}: ${names.join(", ")}`);
     }
     console.log(`[PASS] listTools: ${names.length} tools (${names.join(", ")})`);
 
@@ -143,6 +143,15 @@ async function main() {
       throw new Error("Expected open interest from at least 9 venues, got " + oiVenues + ": " + JSON.stringify(oi.errors));
     }
     console.log("[PASS] get_open_interest (BTC): " + oi.count + " rows across " + oiVenues + " venues");
+
+    const trades = parseJsonToolResult(
+      await client.callTool({ name: "get_recent_trades", arguments: { symbol: "BTC", limit: 5 } }),
+      "get_recent_trades",
+    );
+    if (trades.succeeded < 9 || trades.results.some((r) => r.trades.length === 0 || r.trades.length > 5 || !(r.summary.vwap > 0))) {
+      throw new Error("get_recent_trades unexpected result: " + JSON.stringify({ succeeded: trades.succeeded, errors: trades.errors }));
+    }
+    console.log("[PASS] get_recent_trades (BTC, 5): " + trades.succeeded + "/10 venues, combined VWAP " + trades.combined.vwap);
 
     const preview = await client.callTool({
       name: "preview_testnet_order",

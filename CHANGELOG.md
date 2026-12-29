@@ -4,6 +4,7 @@ All notable changes to `crypto-exchange-mcp-server` are documented here.
 
 ## Unreleased
 
+- Added the get_recent_trades tool across all 10 exchanges, with taker side normalisation, side and minimum notional filters, volume summaries and VWAP, plus examples/recent-trades.ts.
 - Hyperliquid symbols are resolved with the Siebly SDK `resolveAsset()` helper: mixed-case perpetuals such as `kPEPE`, spot pairs such as `PURR/USDC`, `HYPE/USDC` and `@107`, and HIP-3 builder DEX markets such as `xyz:TSLA`. Spot pairs previously read the perpetual book of the same name.
 - `get_hyperliquid_perps`, `get_funding_rates` and `get_open_interest` include HIP-3 builder DEX markets and leave out delisted markets. `get_hyperliquid_perps` reports `spotCoins` and `unknownCoins` for requested coins.
 - `get_klines` serves Hyperliquid spot candles for spot pairs.

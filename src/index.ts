@@ -25,6 +25,7 @@ import {
   previewTestnetOrder,
 } from "./risk-gate.js";
 import { ALL_EXCHANGES, type ExchangeId } from "./types.js";
+import { fetchRecentTrades } from "./trades.js";
 
 const exchangeEnum = z.enum(ALL_EXCHANGES);
 
@@ -404,6 +405,32 @@ server.tool(
     const { rows, errors } = collectSettled<OpenInterestRow>(targets, settled);
     rows.sort((a, b) => symbolOrder(wanted, a.symbol) - symbolOrder(wanted, b.symbol) || (b.openInterestUsd ?? 0) - (a.openInterestUsd ?? 0));
     return jsonResult({ symbols: wanted, count: rows.length, openInterest: rows, errors });
+  },
+);
+
+server.tool(
+  "get_recent_trades",
+  "Fetch recent public trades for a base asset across all 10 exchanges (or a chosen subset), keyless. Normalises every trade to its taker side and returns buy and sell volume, volume delta and VWAP per exchange and combined. Supports Hyperliquid perpetuals, spot pairs and HIP-3 markets.",
+  {
+    symbol: z.string().min(1).describe("Base asset symbol, e.g. BTC, ETH, SOL, or a Hyperliquid market such as HYPE/USDC or xyz:TSLA"),
+    limit: z.number().int().min(1).max(100).optional().describe("Number of most recent trades to sample per exchange (default 20, max 100). Some exchanges return fewer."),
+    side: z.enum(["buy", "sell"]).optional().describe("Only include trades where the taker bought or sold"),
+    minNotional: z.number().nonnegative().optional().describe("Only include trades whose price * size is at least this value, in quote currency"),
+    includeTrades: z.boolean().optional().describe("Include individual trades (default true). Set false for compact summaries only."),
+    exchanges: z.array(exchangeEnum).optional().describe("Optional subset of exchanges; defaults to all 10"),
+  },
+  READ_ONLY_NETWORK_ANNOTATIONS,
+  async ({ symbol, exchanges, ...options }) => {
+    try {
+      const result = await fetchRecentTrades(symbol, exchanges, options);
+      const output = { symbol: displaySymbol(symbol), ...result };
+      if (result.succeeded === 0) {
+        return { isError: true as const, ...jsonResult(output) };
+      }
+      return jsonResult(output);
+    } catch (err) {
+      return errorResult("Recent trades failed: " + formatExchangeError(err));
+    }
   },
 );
 

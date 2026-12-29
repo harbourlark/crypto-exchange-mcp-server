@@ -21,6 +21,8 @@ npx -y crypto-exchange-mcp-server
 - `src/market-data.ts`: Live quotes, order book depth, OHLCV candles, funding rates, and open interest
 - `src/hyperliquid-symbols.ts`: Hyperliquid symbol resolution through the Siebly SDK resolveAsset() helper, including spot pairs and HIP-3 builder DEX markets
 - `examples/hyperliquid-symbols.ts`: Runnable MCP client example for Hyperliquid spot and HIP-3 symbols
+- `src/trades.ts`: Recent public trades across all 10 exchanges, normalised to taker side, with volume summaries and VWAP
+- `examples/recent-trades.ts`: Runnable recent trades comparison
 - `src/risk-gate.ts`: Deterministic dry-run order validation and risk checks
 
 ## Active Siebly TypeScript SDKs (all 10)
