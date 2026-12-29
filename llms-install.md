@@ -76,7 +76,7 @@ Then configure the MCP client with:
 }
 ```
 
-## Available tools (8 default read-only tools + 1 opt-in preview)
+## Available tools (10 default read-only tools + 1 opt-in preview)
 
 1. `list_exchanges` (returns all 10 supported exchanges and their Siebly SDK packages)
 2. `get_cross_exchange_quotes` (live quotes and spread dispersion across up to 10 exchanges)
@@ -86,7 +86,9 @@ Then configure the MCP client with:
 6. `get_klines` (OHLCV candles for a given exchange and symbol)
 7. `get_funding_rates` (normalised perpetual funding rates across venues)
 8. `get_open_interest` (perpetual open interest in base units and USD)
-9. `preview_testnet_order` (opt-in dry-run risk gate, enabled only with `MCP_ENABLE_TESTNET_PREVIEW=true`)
+9. `get_recent_trades` (recent public trades with normalised taker sides, volume summaries and VWAP)
+10. `get_technical_indicators` (technical indicators across exchanges and up to three timeframes)
+11. `preview_testnet_order` (opt-in dry-run risk gate, enabled only with `MCP_ENABLE_TESTNET_PREVIEW=true`)
 
 ## Verification
 

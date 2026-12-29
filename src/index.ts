@@ -26,6 +26,7 @@ import {
 } from "./risk-gate.js";
 import { ALL_EXCHANGES, type ExchangeId } from "./types.js";
 import { fetchRecentTrades } from "./trades.js";
+import { INDICATORS, fetchTechnicalIndicators } from "./indicators.js";
 
 const exchangeEnum = z.enum(ALL_EXCHANGES);
 
@@ -430,6 +431,35 @@ server.tool(
       return jsonResult(output);
     } catch (err) {
       return errorResult("Recent trades failed: " + formatExchangeError(err));
+    }
+  },
+);
+
+server.tool(
+  "get_technical_indicators",
+  "Calculate technical indicators from OHLCV candles across all 10 exchanges and up to 3 intervals, keyless. Returns SMA, EMA, RSI, MACD, Bollinger Bands, ATR, annualised volatility and price and volume summaries without sending the raw candles. Uses closed candles by default.",
+  {
+    symbol: z.string().min(1).describe("Base asset symbol, e.g. BTC, ETH, SOL, or a Hyperliquid market such as HYPE/USDC or xyz:TSLA"),
+    intervals: z.array(intervalEnum).min(1).max(3).optional().describe("One to three candle intervals: 1m, 5m, 15m, 1h, 4h, 1d (default ['1h'])"),
+    indicators: z.array(z.enum(INDICATORS)).min(1).optional().describe("Indicators to return: sma, ema, rsi (14), macd (12, 26, 9), bollinger (2 standard deviations), atr (14), volatility (annualised %). Defaults to all."),
+    period: z.number().int().min(2).max(100).optional().describe("Candles used for SMA, EMA, Bollinger Bands, volatility and relative volume (default 20)"),
+    lookback: z.number().int().min(35).max(499).optional().describe("Number of candles used for calculation (default 200). Some exchanges return fewer."),
+    includeOpenCandle: z.boolean().optional().describe("Include the current, unfinished candle (default false)"),
+    history: z.number().int().min(0).max(50).optional().describe("Also return indicator values for this many of the latest candles, oldest first (default 0). Keep small when querying many exchanges."),
+    market: marketEnum.optional().describe("spot or perp (default spot, except Hyperliquid which defaults to perp)"),
+    exchanges: z.array(exchangeEnum).optional().describe("Optional subset of exchanges; defaults to all 10"),
+  },
+  READ_ONLY_NETWORK_ANNOTATIONS,
+  async ({ symbol, exchanges, ...options }) => {
+    try {
+      const result = await fetchTechnicalIndicators(symbol, exchanges, options);
+      const output = { symbol: displaySymbol(symbol), ...result };
+      if (result.succeeded === 0) {
+        return { isError: true as const, ...jsonResult(output) };
+      }
+      return jsonResult(output);
+    } catch (err) {
+      return errorResult("Technical indicators failed: " + formatExchangeError(err));
     }
   },
 );

@@ -31,7 +31,7 @@ export type MarketKind = "spot" | "perp";
 export const KLINE_INTERVALS = ["1m", "5m", "15m", "1h", "4h", "1d"] as const;
 export type KlineInterval = (typeof KLINE_INTERVALS)[number];
 
-const INTERVAL_MS: Record<KlineInterval, number> = {
+export const INTERVAL_MS: Record<KlineInterval, number> = {
   "1m": 60_000,
   "5m": 300_000,
   "15m": 900_000,
