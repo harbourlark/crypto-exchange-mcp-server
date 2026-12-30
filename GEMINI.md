@@ -17,9 +17,11 @@ This Gemini CLI extension connects the `crypto-exchange` MCP server (`crypto-exc
 
 - Cross-exchange quotes and spread dispersion (`get_cross_exchange_quotes`)
 - L2 order book snapshots and depth comparison (`get_orderbook`, `compare_orderbook_depth`)
-- Technical indicators across multiple timeframes (~get_technical_indicators~)
+- Technical indicators across multiple timeframes (`get_technical_indicators`)
 - OHLCV candles, normalised perpetual funding rates, open interest, and Hyperliquid perpetual snapshots
 - Opt-in dry-run order preview with a deterministic risk gate (`preview_testnet_order`)
+
+- Options expiries, chains and cross-exchange comparisons on Bybit, OKX and Gate.io (`get_options_expiries`, `get_options_chain`, `compare_options`)
 
 ## Safety
 

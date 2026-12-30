@@ -4,6 +4,9 @@ All notable changes to `crypto-exchange-mcp-server` are documented here.
 
 ## Unreleased
 
+- Added three read-only options tools: get_options_expiries, get_options_chain and compare_options, covering Bybit, OKX and Gate.io, plus examples/options.ts.
+- Restored characters in README.md that had been replaced by placeholder text.
+
 - Added the `get_technical_indicators` tool across all 10 exchanges and up to three timeframes: SMA, EMA, RSI, MACD, Bollinger Bands, ATR, volatility and price and volume summaries, plus `examples/technical-indicators.ts`.
 - Added the get_recent_trades tool across all 10 exchanges, with taker side normalisation, side and minimum notional filters, volume summaries and VWAP, plus examples/recent-trades.ts.
 - Hyperliquid symbols are resolved with the Siebly SDK `resolveAsset()` helper: mixed-case perpetuals such as `kPEPE`, spot pairs such as `PURR/USDC`, `HYPE/USDC` and `@107`, and HIP-3 builder DEX markets such as `xyz:TSLA`. Spot pairs previously read the perpetual book of the same name.

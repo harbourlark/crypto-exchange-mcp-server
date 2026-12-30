@@ -25,6 +25,8 @@ npx -y crypto-exchange-mcp-server
 - `examples/recent-trades.ts`: Runnable recent trades comparison
 - `src/indicators.ts`: Technical indicators across all 10 exchanges and multiple timeframes, calculated from closed candles by default
 - `examples/technical-indicators.ts`: Runnable technical indicators comparison
+- `src/options.ts`: Options expiries, chains and comparisons across Bybit, OKX and Gate.io
+- `examples/options.ts`: Runnable options comparison
 - `src/risk-gate.ts`: Deterministic dry-run order validation and risk checks
 
 ## Active Siebly TypeScript SDKs (all 10)

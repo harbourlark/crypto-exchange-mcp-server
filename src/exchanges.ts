@@ -52,14 +52,14 @@ export const EXCHANGE_DESCRIPTORS: readonly ExchangeDescriptor[] = [
     name: "Bybit",
     marketFormat: "BTCUSDT",
     sdk: "bybit-api",
-    capabilities: ["quotes", "orderbook", "orderbook_depth", "spot_candles", "perp_candles", "perp_funding", "open_interest", "recent_trades", "technical_indicators"],
+    capabilities: ["quotes", "orderbook", "orderbook_depth", "spot_candles", "perp_candles", "perp_funding", "open_interest", "recent_trades", "technical_indicators", "options"],
   },
   {
     id: "okx",
     name: "OKX",
     marketFormat: "BTC-USDT",
     sdk: "okx-api",
-    capabilities: ["quotes", "orderbook", "orderbook_depth", "spot_candles", "perp_candles", "perp_funding", "open_interest", "recent_trades", "technical_indicators"],
+    capabilities: ["quotes", "orderbook", "orderbook_depth", "spot_candles", "perp_candles", "perp_funding", "open_interest", "recent_trades", "technical_indicators", "options"],
   },
   {
     id: "bitget",
@@ -80,7 +80,7 @@ export const EXCHANGE_DESCRIPTORS: readonly ExchangeDescriptor[] = [
     name: "Gate.io",
     marketFormat: "BTC_USDT",
     sdk: "gateio-api",
-    capabilities: ["quotes", "orderbook", "orderbook_depth", "spot_candles", "perp_candles", "perp_funding", "open_interest", "recent_trades", "technical_indicators"],
+    capabilities: ["quotes", "orderbook", "orderbook_depth", "spot_candles", "perp_candles", "perp_funding", "open_interest", "recent_trades", "technical_indicators", "options"],
   },
   {
     id: "coinbase",

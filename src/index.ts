@@ -27,6 +27,7 @@ import {
 import { ALL_EXCHANGES, type ExchangeId } from "./types.js";
 import { fetchRecentTrades } from "./trades.js";
 import { INDICATORS, fetchTechnicalIndicators } from "./indicators.js";
+import { OPTION_EXCHANGES, compareOptions, fetchOptionsChain, fetchOptionsExpiries } from "./options.js";
 
 const exchangeEnum = z.enum(ALL_EXCHANGES);
 
@@ -499,6 +500,67 @@ server.tool(
       return jsonResult(result);
     } catch (err) {
       return errorResult("Preview failed: " + formatExchangeError(err));
+    }
+  },
+);
+
+const optionsInput = {
+  symbol: z.string().min(1).max(20).describe("Underlying base asset, e.g. BTC, ETH"),
+  exchanges: z.array(z.enum(OPTION_EXCHANGES)).min(1).optional().describe("Options exchanges: bybit, okx, gate (default all three)"),
+  expiry: z.union([z.literal("nearest"), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]).optional()
+    .describe("UTC expiry date YYYY-MM-DD, or nearest"),
+};
+
+function optionsResult(result: { succeeded: number }) {
+  return result.succeeded === 0 ? { isError: true as const, ...jsonResult(result) } : jsonResult(result);
+}
+
+server.tool(
+  "get_options_expiries",
+  "List option expiries on Bybit, OKX and Gate.io with at-the-money implied volatility, 25-delta skew, and put/call open interest. Public data, no API key required.",
+  optionsInput,
+  READ_ONLY_NETWORK_ANNOTATIONS,
+  async (input) => {
+    try {
+      return optionsResult(await fetchOptionsExpiries(input));
+    } catch (err) {
+      return errorResult("Options expiries failed: " + formatExchangeError(err));
+    }
+  },
+);
+
+server.tool(
+  "get_options_chain",
+  "Fetch call and put option contracts on Bybit, OKX and Gate.io for one expiry, including quotes in native and USD units, contract sizes, implied volatility, Greeks and open interest. Defaults to the nearest expiry and five strikes nearest to the underlying price.",
+  {
+    ...optionsInput,
+    type: z.enum(["call", "put", "all"]).optional().describe("Filter by option type (default all)"),
+    strikes: z.number().int().min(1).max(20).optional().describe("Number of strikes per exchange (default 5)"),
+    sort: z.enum(["strike", "open_interest"]).optional().describe("Nearest strikes (default) or highest open interest"),
+  },
+  READ_ONLY_NETWORK_ANNOTATIONS,
+  async (input) => {
+    try {
+      return optionsResult(await fetchOptionsChain(input));
+    } catch (err) {
+      return errorResult("Options chain failed: " + formatExchangeError(err));
+    }
+  },
+);
+
+server.tool(
+  "compare_options",
+  "Compare options with the same expiry, strike and type across Bybit, OKX and Gate.io. Converts premiums to USD per underlying unit and compares implied volatility. Defaults to the nearest shared expiry.",
+  {
+    ...optionsInput,
+    strikes: z.number().int().min(1).max(20).optional().describe("Number of shared strikes nearest to the underlying price (default 5)"),
+  },
+  READ_ONLY_NETWORK_ANNOTATIONS,
+  async (input) => {
+    try {
+      return optionsResult(await compareOptions(input));
+    } catch (err) {
+      return errorResult("Options comparison failed: " + formatExchangeError(err));
     }
   },
 );

@@ -76,7 +76,7 @@ Then configure the MCP client with:
 }
 ```
 
-## Available tools (10 default read-only tools + 1 opt-in preview)
+## Available tools (13 default read-only tools + 1 opt-in preview)
 
 1. `list_exchanges` (returns all 10 supported exchanges and their Siebly SDK packages)
 2. `get_cross_exchange_quotes` (live quotes and spread dispersion across up to 10 exchanges)
@@ -89,6 +89,9 @@ Then configure the MCP client with:
 9. `get_recent_trades` (recent public trades with normalised taker sides, volume summaries and VWAP)
 10. `get_technical_indicators` (technical indicators across exchanges and up to three timeframes)
 11. `preview_testnet_order` (opt-in dry-run risk gate, enabled only with `MCP_ENABLE_TESTNET_PREVIEW=true`)
+12. `get_options_expiries` (options expiries, implied volatility and put/call open interest on Bybit, OKX and Gate.io)
+13. `get_options_chain` (option quotes, contract sizes, implied volatility, Greeks and open interest)
+14. `compare_options` (matching options compared across Bybit, OKX and Gate.io)
 
 ## Verification
 
