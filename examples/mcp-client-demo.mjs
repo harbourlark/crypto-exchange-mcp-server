@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Live MCP stdio client demo and smoke check for crypto-exchange-mcp-server.
- * Spawns dist/index.js over stdio JSON-RPC and calls all 18 tools against live
+ * Spawns dist/index.js over stdio JSON-RPC and calls all 19 tools against live
  * public mainnet endpoints (zero API keys required).
  */
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -39,8 +39,8 @@ async function main() {
   try {
     const listed = await client.listTools();
     const names = listed.tools.map((t) => t.name);
-    if (names.length !== 18) {
-      throw new Error(`Expected 18 tools, got ${names.length}: ${names.join(", ")}`);
+    if (names.length !== 19) {
+      throw new Error(`Expected 19 tools, got ${names.length}: ${names.join(", ")}`);
     }
     console.log(`[PASS] listTools: ${names.length} tools (${names.join(", ")})`);
 
@@ -186,6 +186,17 @@ async function main() {
     const status = parseJsonToolResult(await client.callTool({ name: "get_exchange_status", arguments: {} }), "get_exchange_status");
     if (status.succeeded < 2) throw new Error("get_exchange_status unexpected result: " + JSON.stringify(status.exchanges));
     console.log("[PASS] get_exchange_status: " + status.succeeded + "/" + status.exchanges.length + " venues");
+
+    const spreadsheet = await client.callTool({
+      name: "export_market_spreadsheet",
+      arguments: { symbols: ["BTC"], exchanges: ["hyperliquid", "binance"], interval: "1d", limit: 3 },
+    });
+    if (spreadsheet.isError) throw new Error("export_market_spreadsheet failed: " + JSON.stringify(spreadsheet.content));
+    const spreadsheetFile = spreadsheet.content.find((item) => item.type === "resource");
+    if (!spreadsheetFile || Buffer.from(spreadsheetFile.resource.blob ?? "", "base64").subarray(0, 2).toString() !== "PK") {
+      throw new Error("export_market_spreadsheet did not return an Excel workbook");
+    }
+    console.log("[PASS] export_market_spreadsheet");
 
     const preview = await client.callTool({
       name: "preview_testnet_order",

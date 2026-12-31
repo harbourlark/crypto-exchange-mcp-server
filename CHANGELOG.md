@@ -4,6 +4,8 @@ All notable changes to `crypto-exchange-mcp-server` are documented here.
 
 ## Unreleased
 
+- Added the `export_market_spreadsheet` tool to export candles, funding rates and open interest across all 10 exchanges as an Excel workbook.
+
 - Added the `get_exchange_status` tool to check API availability, latency, clock offsets and reported maintenance across all 10 exchanges.
 
 - Added the `get_volume_profile` tool for estimated volume profiles, point of control, value areas and VWAP across all 10 exchanges.

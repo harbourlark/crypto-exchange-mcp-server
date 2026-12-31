@@ -31,6 +31,7 @@ import { findTradingPairs } from "./trading-pairs.js";
 import { compareAssetPerformance } from "./performance.js";
 import { getVolumeProfile } from "./volume-profile.js";
 import { getExchangeStatus } from "./exchange-status.js";
+import { exportMarketSpreadsheet } from "./spreadsheet.js";
 import { OPTION_EXCHANGES, compareOptions, fetchOptionsChain, fetchOptionsExpiries } from "./options.js";
 
 const exchangeEnum = z.enum(ALL_EXCHANGES);
@@ -657,6 +658,41 @@ server.tool(
       return result.succeeded === 0 ? { isError: true as const, ...jsonResult(result) } : jsonResult(result);
     } catch (err) {
       return errorResult("Exchange status failed: " + formatExchangeError(err));
+    }
+  },
+);
+
+server.tool(
+  "export_market_spreadsheet",
+  "Export an Excel .xlsx workbook containing closed OHLCV candles, a price summary, perpetual funding rates, open interest and data issues across Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken and HTX. Returns the workbook as an embedded file that can be opened in Excel or imported into Google Sheets. Does not write to the local filesystem. Mainnet public data, no API key required.",
+  {
+    symbols: z.array(z.string().min(1).max(40)).min(1).max(5).describe("Symbols such as BTC, ETH or SOL"),
+    exchanges: z.array(exchangeEnum).min(1).max(10).optional().describe("Exchanges to export; defaults to all 10"),
+    interval: z.enum(["1m", "5m", "15m", "1h", "4h", "1d"]).optional().describe("Candle interval; default 1d"),
+    limit: z.number().int().min(1).max(200).optional().describe("Number of closed candles per market; default 30"),
+    market: z.enum(["spot", "perp"]).optional().describe("Candle market; defaults to Hyperliquid perpetuals and spot on other exchanges"),
+    includeDerivatives: z.boolean().optional().describe("Include perpetual funding and open interest worksheets; default true"),
+  },
+  READ_ONLY_NETWORK_ANNOTATIONS,
+  async (input) => {
+    try {
+      const { data, ...summary } = await exportMarketSpreadsheet(input);
+      if (!data) return { isError: true as const, ...jsonResult(summary) };
+      return {
+        content: [
+          { type: "text" as const, text: JSON.stringify(summary, null, 2) },
+          {
+            type: "resource" as const,
+            resource: {
+              uri: "urn:crypto-exchange-mcp-server:" + summary.filename,
+              mimeType: summary.mimeType,
+              blob: data.toString("base64"),
+            },
+          },
+        ],
+      };
+    } catch (err) {
+      return errorResult("Spreadsheet export failed: " + formatExchangeError(err));
     }
   },
 );

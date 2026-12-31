@@ -944,6 +944,12 @@ Checks public API availability, round-trip latency and server clock offsets on a
 
 Example call: `{ "exchanges": ["hyperliquid", "binance", "coinbase"] }`
 
+### 19. `export_market_spreadsheet`
+
+Returns an Excel workbook as an embedded MCP file resource. The workbook contains a summary and closed candles for up to five symbols across all 10 exchanges, plus perpetual funding rates, open interest and a list of missing data. Open it in Excel or import it into Google Sheets. The server does not write files. Prices remain in each market's own quote currency. Set `includeDerivatives` to `false` to export candle data only.
+
+Example call: `{ "symbols": ["BTC", "ETH"], "exchanges": ["hyperliquid", "binance", "coinbase"], "interval": "1d", "limit": 30 }`
+
 ## Example prompts
 
 
