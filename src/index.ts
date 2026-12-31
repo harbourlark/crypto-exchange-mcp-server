@@ -32,6 +32,7 @@ import { compareAssetPerformance } from "./performance.js";
 import { getVolumeProfile } from "./volume-profile.js";
 import { getExchangeStatus } from "./exchange-status.js";
 import { exportMarketSpreadsheet } from "./spreadsheet.js";
+import { CANDLESTICK_PATTERNS, getCandlestickPatterns } from "./candlestick-patterns.js";
 import { OPTION_EXCHANGES, compareOptions, fetchOptionsChain, fetchOptionsExpiries } from "./options.js";
 
 const exchangeEnum = z.enum(ALL_EXCHANGES);
@@ -693,6 +694,31 @@ server.tool(
       };
     } catch (err) {
       return errorResult("Spreadsheet export failed: " + formatExchangeError(err));
+    }
+  },
+);
+
+server.tool(
+  "get_candlestick_patterns",
+  "Detect candlestick patterns and estimate support and resistance levels from closed candles across Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken and HTX. Returns relative volume, subsequent confirmation and patterns shared across exchanges. Defaults to BTC on all 10 exchanges. Public data, no API key required.",
+  {
+    symbol: z.string().min(1).max(50).optional().describe("Asset or exchange symbol, e.g. BTC, HYPE or xyz:TSLA; default BTC"),
+    exchanges: z.array(exchangeEnum).min(1).max(10).optional().describe("Exchanges to query; defaults to all 10"),
+    interval: z.enum(KLINE_INTERVALS).optional().describe("Candle interval; default 1h"),
+    limit: z.number().int().min(10).max(299).optional().describe("Number of closed candles per exchange; default 100"),
+    market: z.enum(["spot", "perp"]).optional().describe("Optional market type; defaults to Hyperliquid perpetuals and Spot on other exchanges"),
+    patterns: z.array(z.enum(CANDLESTICK_PATTERNS)).min(1).max(12).optional().describe("Patterns to return; defaults to all supported patterns"),
+    pivotWindow: z.number().int().min(1).max(10).optional().describe("Candles required on each side of a swing high or low; default 3"),
+    levelTolerancePercent: z.number().min(0.05).max(5).optional().describe("Percentage range used to group nearby support and resistance levels; default 0.5"),
+    maxResults: z.number().int().min(1).max(100).optional().describe("Maximum number of recent patterns returned per exchange; default 30"),
+  },
+  READ_ONLY_NETWORK_ANNOTATIONS,
+  async (input) => {
+    try {
+      const result = await getCandlestickPatterns(input);
+      return result.succeeded === 0 ? { isError: true as const, ...jsonResult(result) } : jsonResult(result);
+    } catch (err) {
+      return errorResult("Candlestick pattern detection failed: " + formatExchangeError(err));
     }
   },
 );

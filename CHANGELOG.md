@@ -4,6 +4,8 @@ All notable changes to `crypto-exchange-mcp-server` are documented here.
 
 ## Unreleased
 
+- Added the `get_candlestick_patterns` tool to detect candlestick patterns and support and resistance levels across all 10 exchanges.
+
 - Added the `export_market_spreadsheet` tool to export candles, funding rates and open interest across all 10 exchanges as an Excel workbook.
 
 - Added the `get_exchange_status` tool to check API availability, latency, clock offsets and reported maintenance across all 10 exchanges.

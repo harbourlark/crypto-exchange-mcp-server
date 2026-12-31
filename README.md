@@ -950,6 +950,12 @@ Returns an Excel workbook as an embedded MCP file resource. The workbook contain
 
 Example call: `{ "symbols": ["BTC", "ETH"], "exchanges": ["hyperliquid", "binance", "coinbase"], "interval": "1d", "limit": 30 }`
 
+### 20. `get_candlestick_patterns`
+
+Detects 12 candlestick patterns in closed candles across all 10 exchanges, including doji, hammer, engulfing, morning and evening stars, and three white soldiers. Returns relative volume, whether later closes confirmed or invalidated each directional pattern, patterns found on several exchanges at the same time, and nearby support and resistance levels based on confirmed swing highs and lows.
+
+Example call: `{ "symbol": "BTC", "exchanges": ["hyperliquid", "binance", "coinbase"], "interval": "1h", "limit": 100 }`
+
 ## Example prompts
 
 
