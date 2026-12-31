@@ -92,6 +92,7 @@ Then configure the MCP client with:
 12. `get_options_expiries` (options expiries, implied volatility and put/call open interest on Bybit, OKX and Gate.io)
 13. `get_options_chain` (option quotes, contract sizes, implied volatility, Greeks and open interest)
 14. `compare_options` (matching options compared across Bybit, OKX and Gate.io)
+15. `find_trading_pairs` (trading pairs and order rules across all 10 exchanges)
 
 ## Verification
 

@@ -4,6 +4,8 @@ All notable changes to `crypto-exchange-mcp-server` are documented here.
 
 ## Unreleased
 
+- Added the `find_trading_pairs` tool to discover trading pairs and order rules across all 10 exchanges, including Hyperliquid HIP-3 markets.
+
 - Added three read-only options tools: get_options_expiries, get_options_chain and compare_options, covering Bybit, OKX and Gate.io, plus examples/options.ts.
 - Restored characters in README.md that had been replaced by placeholder text.
 

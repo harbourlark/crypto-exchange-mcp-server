@@ -23,6 +23,8 @@ This Gemini CLI extension connects the `crypto-exchange` MCP server (`crypto-exc
 
 - Options expiries, chains and cross-exchange comparisons on Bybit, OKX and Gate.io (`get_options_expiries`, `get_options_chain`, `compare_options`)
 
+- Trading pair discovery and order rules across all 10 exchanges (`find_trading_pairs`)
+
 ## Safety
 
 - Strictly read-only public market data by default. No live order submission.

@@ -920,7 +920,14 @@ All three accept `symbol` as a base asset, `exchanges` (`bybit`, `okx`, `gate`; 
 
 See the SDK documentation on [docs.siebly.com](https://docs.siebly.com/), [siebly.io](https://siebly.io) and [siebly.com](https://siebly.com).
 
+### 15. `find_trading_pairs`
+
+Finds Spot trading pairs across all 10 exchanges and returns each exchange symbol, market status, price tick size, quantity increment and minimum order size or value. It also lists Hyperliquid perpetuals; set `includeHip3` to include HIP-3 markets. Filter with `base`, `quote`, `search`, `marketType` or `exchanges`. Set `commonOnly` to return only pairs listed on every exchange that responded successfully. Inactive markets are excluded unless `includeInactive` is true. Results are paginated with `limit` (default 50, maximum 200) and `offset`. Market specifications are cached for 60 seconds.
+
+Example call: `{ "base": "BTC", "marketType": "spot", "exchanges": ["hyperliquid", "binance", "coinbase"] }`
+
 ## Example prompts
+
 
 Once connected in Claude Desktop, Claude Code, Cursor, or VS Code, try prompts such as:
 
@@ -979,7 +986,7 @@ npm run build
 npm run smoke
 ```
 
-`npm run smoke` runs [`examples/mcp-client-demo.mjs`](./examples/mcp-client-demo.mjs), which spawns `dist/index.js` over real MCP stdio JSON-RPC and verifies all 14 tools live against mainnet public endpoints (zero API keys).
+`npm run smoke` runs [`examples/mcp-client-demo.mjs`](./examples/mcp-client-demo.mjs), which spawns `dist/index.js` over real MCP stdio JSON-RPC and verifies all 15 tools live against mainnet public endpoints (zero API keys).
 
 ## Troubleshooting and FAQ
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Live MCP stdio client demo and smoke check for crypto-exchange-mcp-server.
- * Spawns dist/index.js over stdio JSON-RPC and calls all 14 tools against live
+ * Spawns dist/index.js over stdio JSON-RPC and calls all 15 tools against live
  * public mainnet endpoints (zero API keys required).
  */
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -39,8 +39,8 @@ async function main() {
   try {
     const listed = await client.listTools();
     const names = listed.tools.map((t) => t.name);
-    if (names.length !== 14) {
-      throw new Error(`Expected 14 tools, got ${names.length}: ${names.join(", ")}`);
+    if (names.length !== 15) {
+      throw new Error(`Expected 15 tools, got ${names.length}: ${names.join(", ")}`);
     }
     console.log(`[PASS] listTools: ${names.length} tools (${names.join(", ")})`);
 
@@ -161,6 +161,10 @@ async function main() {
       throw new Error("get_technical_indicators unexpected result: " + JSON.stringify({ succeeded: indicators.succeeded, errors: indicators.errors }));
     }
     console.log("[PASS] get_technical_indicators (BTC, 1h): " + indicators.succeeded + "/10 venues");
+
+    const tradingPairs = parseJsonToolResult(await client.callTool({ name: "find_trading_pairs", arguments: { base: "BTC", marketType: "spot" } }), "find_trading_pairs");
+    if (tradingPairs.succeeded < 2 || !tradingPairs.pairs.length) throw new Error("find_trading_pairs unexpected result: " + JSON.stringify(tradingPairs.errors));
+    console.log("[PASS] find_trading_pairs (BTC): " + tradingPairs.succeeded + "/10 venues");
 
     for (const name of ["get_options_expiries", "get_options_chain", "compare_options"]) {
       const args = name === "get_options_expiries" ? { symbol: "BTC", expiry: "nearest" } : { symbol: "BTC", strikes: 1 };

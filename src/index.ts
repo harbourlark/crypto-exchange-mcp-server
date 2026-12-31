@@ -27,6 +27,7 @@ import {
 import { ALL_EXCHANGES, type ExchangeId } from "./types.js";
 import { fetchRecentTrades } from "./trades.js";
 import { INDICATORS, fetchTechnicalIndicators } from "./indicators.js";
+import { findTradingPairs } from "./trading-pairs.js";
 import { OPTION_EXCHANGES, compareOptions, fetchOptionsChain, fetchOptionsExpiries } from "./options.js";
 
 const exchangeEnum = z.enum(ALL_EXCHANGES);
@@ -561,6 +562,32 @@ server.tool(
       return optionsResult(await compareOptions(input));
     } catch (err) {
       return errorResult("Options comparison failed: " + formatExchangeError(err));
+    }
+  },
+);
+
+server.tool(
+  "find_trading_pairs",
+  "Find Spot trading pairs and their exact exchange symbols, price tick sizes, quantity increments and minimum orders across all 10 exchanges. Also lists Hyperliquid perpetuals and optional HIP-3 markets. Use commonOnly to find pairs available on every successful exchange. Public data, no API key required.",
+  {
+    base: z.string().min(1).max(50).optional().describe("Exact base asset, e.g. BTC or kPEPE"),
+    quote: z.string().min(1).max(50).optional().describe("Exact quote asset, e.g. USDT, USDC or USD"),
+    search: z.string().min(1).max(50).optional().describe("Case-insensitive text contained in a symbol, pair or asset"),
+    marketType: z.enum(["spot", "perpetual", "all"]).optional().describe("spot, perpetual or all (default all). This tool provides perpetual specifications for Hyperliquid only."),
+    exchanges: z.array(exchangeEnum).min(1).max(10).optional().describe("Optional subset of exchanges; defaults to all 10"),
+    includeInactive: z.boolean().optional().describe("Include inactive or delisted markets (default false)"),
+    includeHip3: z.boolean().optional().describe("Include Hyperliquid HIP-3 builder DEX perpetuals (default false)"),
+    commonOnly: z.boolean().optional().describe("Return only pairs listed on every exchange that responded successfully (default false)"),
+    limit: z.number().int().min(1).max(200).optional().describe("Maximum results (default 50)"),
+    offset: z.number().int().min(0).max(100000).optional().describe("Number of matching results to skip (default 0)"),
+  },
+  READ_ONLY_NETWORK_ANNOTATIONS,
+  async (input) => {
+    try {
+      const result = await findTradingPairs(input);
+      return result.succeeded === 0 ? { isError: true as const, ...jsonResult(result) } : jsonResult(result);
+    } catch (err) {
+      return errorResult("Trading pair lookup failed: " + formatExchangeError(err));
     }
   },
 );
