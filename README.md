@@ -932,6 +932,12 @@ Compares historical returns, annualised volatility and maximum drawdown across m
 
 Example call: `{ "symbols": ["BTC", "ETH", "SOL"], "exchanges": ["hyperliquid", "binance", "coinbase"], "interval": "4h", "limit": 100, "benchmark": "BTC" }`
 
+### 17. `get_volume_profile`
+
+Estimates volume by price range from closed candles on any of the 10 exchanges. Returns the point of control (the price range with the most volume), the value area, VWAP and the position of the latest close relative to the value area. Volume is distributed evenly across each candle's high-to-low range.
+
+Example call: `{ "symbol": "BTC", "exchanges": ["hyperliquid", "binance", "coinbase"], "interval": "4h", "limit": 100, "bins": 20, "valueAreaPercent": 70 }`
+
 ## Example prompts
 
 

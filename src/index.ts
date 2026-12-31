@@ -29,6 +29,7 @@ import { fetchRecentTrades } from "./trades.js";
 import { INDICATORS, fetchTechnicalIndicators } from "./indicators.js";
 import { findTradingPairs } from "./trading-pairs.js";
 import { compareAssetPerformance } from "./performance.js";
+import { getVolumeProfile } from "./volume-profile.js";
 import { OPTION_EXCHANGES, compareOptions, fetchOptionsChain, fetchOptionsExpiries } from "./options.js";
 
 const exchangeEnum = z.enum(ALL_EXCHANGES);
@@ -611,6 +612,29 @@ server.tool(
       return result.succeeded === 0 ? { isError: true as const, ...jsonResult(result) } : jsonResult(result);
     } catch (err) {
       return errorResult("Performance comparison failed: " + formatExchangeError(err));
+    }
+  },
+);
+
+server.tool(
+  "get_volume_profile",
+  "Estimate the volume profile of a crypto asset on Hyperliquid or any of the 10 exchanges. Returns volume by price range, point of control, value area and VWAP from aligned closed candles. Defaults to BTC on Hyperliquid. Public data, no API key required.",
+  {
+    symbol: z.string().min(1).max(50).optional().describe("Asset or exchange symbol, e.g. BTC, HYPE or xyz:TSLA; default BTC"),
+    exchanges: z.array(exchangeEnum).min(1).max(10).optional().describe("Exchanges to query; defaults to hyperliquid"),
+    interval: z.enum(KLINE_INTERVALS).optional().describe("Candle interval; default 1h"),
+    limit: z.number().int().min(10).max(299).optional().describe("Number of closed candles per exchange; default 100"),
+    market: z.enum(["spot", "perp"]).optional().describe("Optional market type; defaults to Hyperliquid perpetuals and Spot on other exchanges"),
+    bins: z.number().int().min(5).max(50).optional().describe("Number of price ranges; default 20"),
+    valueAreaPercent: z.number().min(10).max(100).optional().describe("Percentage of volume in the value area; default 70"),
+  },
+  READ_ONLY_NETWORK_ANNOTATIONS,
+  async (input) => {
+    try {
+      const result = await getVolumeProfile(input);
+      return result.succeeded === 0 ? { isError: true as const, ...jsonResult(result) } : jsonResult(result);
+    } catch (err) {
+      return errorResult("Volume profile failed: " + formatExchangeError(err));
     }
   },
 );

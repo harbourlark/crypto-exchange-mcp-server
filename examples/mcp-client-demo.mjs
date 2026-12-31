@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Live MCP stdio client demo and smoke check for crypto-exchange-mcp-server.
- * Spawns dist/index.js over stdio JSON-RPC and calls all 15 tools against live
+ * Spawns dist/index.js over stdio JSON-RPC and calls all 17 tools against live
  * public mainnet endpoints (zero API keys required).
  */
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -39,8 +39,8 @@ async function main() {
   try {
     const listed = await client.listTools();
     const names = listed.tools.map((t) => t.name);
-    if (names.length !== 15) {
-      throw new Error(`Expected 15 tools, got ${names.length}: ${names.join(", ")}`);
+    if (names.length !== 17) {
+      throw new Error(`Expected 17 tools, got ${names.length}: ${names.join(", ")}`);
     }
     console.log(`[PASS] listTools: ${names.length} tools (${names.join(", ")})`);
 
@@ -171,6 +171,16 @@ async function main() {
       const options = parseJsonToolResult(await client.callTool({ name, arguments: args }), name);
       if (options.succeeded < 2) throw new Error(name + " unexpected result: " + JSON.stringify(options.errors));
       console.log("[PASS] " + name + " (BTC): " + options.succeeded + "/3 venues");
+    }
+
+    const exchangesForAnalysis = ["hyperliquid", "binance", "coinbase"];
+    for (const [name, args] of [
+      ["compare_asset_performance", { symbols: ["BTC", "ETH"], exchanges: exchangesForAnalysis, limit: 20 }],
+      ["get_volume_profile", { symbol: "BTC", exchanges: exchangesForAnalysis, limit: 20, bins: 10 }],
+    ]) {
+      const analysis = parseJsonToolResult(await client.callTool({ name, arguments: args }), name);
+      if (analysis.succeeded < 2) throw new Error(name + " unexpected result: " + JSON.stringify(analysis.errors));
+      console.log("[PASS] " + name + ": " + analysis.succeeded + "/3 venues");
     }
 
     const preview = await client.callTool({
