@@ -926,6 +926,12 @@ Finds Spot trading pairs across all 10 exchanges and returns each exchange symbo
 
 Example call: `{ "base": "BTC", "marketType": "spot", "exchanges": ["hyperliquid", "binance", "coinbase"] }`
 
+### 16. `compare_asset_performance`
+
+Compares historical returns, annualised volatility and maximum drawdown across multiple assets and all 10 exchanges. Returns correlation and beta against a benchmark, using a common time window and closed candles only. When the same asset is requested from several exchanges, the response also shows the spread between their returns.
+
+Example call: `{ "symbols": ["BTC", "ETH", "SOL"], "exchanges": ["hyperliquid", "binance", "coinbase"], "interval": "4h", "limit": 100, "benchmark": "BTC" }`
+
 ## Example prompts
 
 
@@ -941,6 +947,7 @@ Once connected in Claude Desktop, Claude Code, Cursor, or VS Code, try prompts s
 8. *"What is BTC perpetual open interest on each exchange, in BTC and USD?"*
 9. *"Preview a dry-run market buy of 0.01 BTC on Bybit and tell me whether it passes the risk gate."*
 10. *"Compare BTC RSI and MACD on the 1h, 4h and 1d timeframes across Hyperliquid and Binance."*
+11. *"Compare the returns, volatility and drawdowns of BTC, ETH and SOL on Hyperliquid and Binance over the last 100 hours."*
 
 ## Exchange SDKs used
 
