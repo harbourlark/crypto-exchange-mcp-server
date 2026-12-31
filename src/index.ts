@@ -30,6 +30,7 @@ import { INDICATORS, fetchTechnicalIndicators } from "./indicators.js";
 import { findTradingPairs } from "./trading-pairs.js";
 import { compareAssetPerformance } from "./performance.js";
 import { getVolumeProfile } from "./volume-profile.js";
+import { getExchangeStatus } from "./exchange-status.js";
 import { OPTION_EXCHANGES, compareOptions, fetchOptionsChain, fetchOptionsExpiries } from "./options.js";
 
 const exchangeEnum = z.enum(ALL_EXCHANGES);
@@ -635,6 +636,27 @@ server.tool(
       return result.succeeded === 0 ? { isError: true as const, ...jsonResult(result) } : jsonResult(result);
     } catch (err) {
       return errorResult("Volume profile failed: " + formatExchangeError(err));
+    }
+  },
+);
+
+server.tool(
+  "get_exchange_status",
+  "Check crypto exchange API availability, latency, server time, clock offset and reported maintenance across Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken and HTX. Defaults to all 10 exchanges. Supports Hyperliquid Testnet. Public data, no API key required.",
+  {
+    exchanges: z.array(exchangeEnum).min(1).max(10).optional().describe("Exchanges to check; defaults to all 10, or Hyperliquid in testnet mode"),
+    testnet: z.boolean().optional().describe("Check Hyperliquid Testnet only; default false"),
+    timeoutMs: z.number().int().min(100).max(30000).optional().describe("Timeout for each check in milliseconds; default 8000"),
+    maxLatencyMs: z.number().int().min(1).max(60000).optional().describe("Mark an exchange as degraded above this latency; default 2000"),
+    maxClockOffsetMs: z.number().int().min(1).max(3600000).optional().describe("Mark an exchange as degraded above this absolute clock offset; default 2000"),
+  },
+  READ_ONLY_NETWORK_ANNOTATIONS,
+  async (input) => {
+    try {
+      const result = await getExchangeStatus(input);
+      return result.succeeded === 0 ? { isError: true as const, ...jsonResult(result) } : jsonResult(result);
+    } catch (err) {
+      return errorResult("Exchange status failed: " + formatExchangeError(err));
     }
   },
 );

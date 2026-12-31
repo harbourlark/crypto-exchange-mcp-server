@@ -938,6 +938,12 @@ Estimates volume by price range from closed candles on any of the 10 exchanges. 
 
 Example call: `{ "symbol": "BTC", "exchanges": ["hyperliquid", "binance", "coinbase"], "interval": "4h", "limit": 100, "bins": 20, "valueAreaPercent": 70 }`
 
+### 18. `get_exchange_status`
+
+Checks public API availability, round-trip latency and server clock offsets on all 10 exchanges, and includes reported maintenance or restrictions for Hyperliquid, Binance, OKX, KuCoin, Kraken and HTX. Set `testnet` to `true` to check Hyperliquid Testnet.
+
+Example call: `{ "exchanges": ["hyperliquid", "binance", "coinbase"] }`
+
 ## Example prompts
 
 

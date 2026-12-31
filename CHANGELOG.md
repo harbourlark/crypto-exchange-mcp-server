@@ -4,6 +4,8 @@ All notable changes to `crypto-exchange-mcp-server` are documented here.
 
 ## Unreleased
 
+- Added the `get_exchange_status` tool to check API availability, latency, clock offsets and reported maintenance across all 10 exchanges.
+
 - Added the `get_volume_profile` tool for estimated volume profiles, point of control, value areas and VWAP across all 10 exchanges.
 
 - Added the `compare_asset_performance` tool to compare returns, volatility, drawdowns, correlation and beta across multiple assets and all 10 exchanges.
