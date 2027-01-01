@@ -33,6 +33,7 @@ import { getVolumeProfile } from "./volume-profile.js";
 import { getExchangeStatus } from "./exchange-status.js";
 import { exportMarketSpreadsheet } from "./spreadsheet.js";
 import { CANDLESTICK_PATTERNS, getCandlestickPatterns } from "./candlestick-patterns.js";
+import { getCorrelations } from "./correlation.js";
 import { OPTION_EXCHANGES, compareOptions, fetchOptionsChain, fetchOptionsExpiries } from "./options.js";
 
 const exchangeEnum = z.enum(ALL_EXCHANGES);
@@ -719,6 +720,29 @@ server.tool(
       return result.succeeded === 0 ? { isError: true as const, ...jsonResult(result) } : jsonResult(result);
     } catch (err) {
       return errorResult("Candlestick pattern detection failed: " + formatExchangeError(err));
+    }
+  },
+);
+
+server.tool(
+  "get_correlations",
+  "Calculate correlation matrices, benchmark beta, volatility and rolling correlations from closed candles on up to 10 exchanges: Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken and HTX. Defaults to ETH, SOL and HYPE against BTC on all 10 exchanges. Public data, no API key required.",
+  {
+    symbols: z.array(z.string().min(1).max(50)).min(1).max(6).optional().describe("Assets to compare; default ETH, SOL and HYPE"),
+    benchmark: z.string().min(1).max(50).optional().describe("Benchmark asset; default BTC"),
+    exchanges: z.array(exchangeEnum).min(1).max(10).optional().describe("Exchanges to query; defaults to all 10"),
+    interval: z.enum(KLINE_INTERVALS).optional().describe("Candle interval; default 1h"),
+    limit: z.number().int().min(10).max(299).optional().describe("Number of returns per market; default 100"),
+    market: z.enum(["spot", "perp"]).optional().describe("Optional market type; defaults to Hyperliquid perpetuals and Spot on other exchanges"),
+    rollingWindow: z.number().int().min(3).max(299).optional().describe("Number of returns in each rolling window; default 24 or half of limit, whichever is smaller"),
+  },
+  READ_ONLY_NETWORK_ANNOTATIONS,
+  async (input) => {
+    try {
+      const result = await getCorrelations(input);
+      return result.succeeded === 0 ? { isError: true as const, ...jsonResult(result) } : jsonResult(result);
+    } catch (err) {
+      return errorResult("Correlation calculation failed: " + formatExchangeError(err));
     }
   },
 );

@@ -956,6 +956,12 @@ Detects 12 candlestick patterns in closed candles across all 10 exchanges, inclu
 
 Example call: `{ "symbol": "BTC", "exchanges": ["hyperliquid", "binance", "coinbase"], "interval": "1h", "limit": 100 }`
 
+### 21. `get_correlations`
+
+Calculates a Pearson correlation matrix, volatility, benchmark beta and rolling correlations from logarithmic returns of closed candles. Defaults to ETH, SOL and HYPE against BTC with hourly candles on all 10 exchanges. Each exchange is calculated separately, and returns are matched by candle opening time. A missing benchmark or market is reported in the errors list without discarding other results.
+
+Example call: `{ "symbols": ["ETH", "SOL"], "benchmark": "BTC", "exchanges": ["hyperliquid", "binance", "coinbase"], "interval": "1d", "limit": 90, "rollingWindow": 30 }`
+
 ## Example prompts
 
 
