@@ -962,6 +962,16 @@ Calculates a Pearson correlation matrix, volatility, benchmark beta and rolling 
 
 Example call: `{ "symbols": ["ETH", "SOL"], "benchmark": "BTC", "exchanges": ["hyperliquid", "binance", "coinbase"], "interval": "1d", "limit": 90, "rollingWindow": 30 }`
 
+### 22. `compare_cross_exchange_history`
+
+Compares historical closing prices for one asset across all 10 exchanges, using Hyperliquid as the default reference. Matches closed candles by UTC opening time and reports deviations in basis points, median prices, the widest interval and up to 20 of the largest deviations above `thresholdBps` (default 50). It also lists missing, invalid, duplicate and misaligned candles and flags exchanges whose latest closed candle is absent.
+
+By default, Hyperliquid data comes from perpetual markets and the other exchanges from Spot. Set `market` to `spot` to use Hyperliquid USDC spot pairs as well. For BTC, ETH and SOL spot comparisons, the result identifies the corresponding Unit token (UBTC, UETH or USOL). Coinbase, Kraken and HTX report an error with `market: "perp"` because this server only retrieves their Spot candles. Other exchanges still return results when one exchange fails.
+
+Prices retain each market's quote currency, so deviations include differences between USD, USDT and USDC. HTX daily candles open at 16:00 UTC, so for daily comparisons the tool builds UTC days from HTX 4h candles and counts a day as missing if any of its six candles is absent. HTX returns only about 82 days of 4h candles. The tool compares at most 198 intervals; set `includeHistory: true` for the median, lowest and highest close in each interval.
+
+Example call: `{ "symbol": "BTC", "interval": "1h", "limit": 48, "market": "spot", "thresholdBps": 30, "includeHistory": true }`
+
 ## Example prompts
 
 

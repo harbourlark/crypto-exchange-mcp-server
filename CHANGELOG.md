@@ -4,6 +4,8 @@ All notable changes to `crypto-exchange-mcp-server` are documented here.
 
 ## Unreleased
 
+- Added the `compare_cross_exchange_history` tool to compare historical closing prices and candle completeness across all 10 exchanges.
+
 - Added the `get_correlations` tool for correlation matrices, benchmark beta and rolling correlations across all 10 exchanges.
 
 - Added the `get_candlestick_patterns` tool to detect candlestick patterns and support and resistance levels across all 10 exchanges.

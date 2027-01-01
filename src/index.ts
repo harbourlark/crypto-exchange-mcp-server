@@ -34,6 +34,7 @@ import { getExchangeStatus } from "./exchange-status.js";
 import { exportMarketSpreadsheet } from "./spreadsheet.js";
 import { CANDLESTICK_PATTERNS, getCandlestickPatterns } from "./candlestick-patterns.js";
 import { getCorrelations } from "./correlation.js";
+import { compareCrossExchangeHistory } from "./cross-exchange-history.js";
 import { OPTION_EXCHANGES, compareOptions, fetchOptionsChain, fetchOptionsExpiries } from "./options.js";
 
 const exchangeEnum = z.enum(ALL_EXCHANGES);
@@ -743,6 +744,30 @@ server.tool(
       return result.succeeded === 0 ? { isError: true as const, ...jsonResult(result) } : jsonResult(result);
     } catch (err) {
       return errorResult("Correlation calculation failed: " + formatExchangeError(err));
+    }
+  },
+);
+
+server.tool(
+  "compare_cross_exchange_history",
+  "Compare historical closed candles for one asset across up to 10 exchanges: Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken and HTX. Returns deviations from a reference exchange in basis points, price dispersion, outliers and missing or stale candles. Defaults to BTC hourly candles and Hyperliquid as the reference. Public data, no API key required.",
+  {
+    symbol: z.string().min(1).max(50).optional().describe("Base asset or trading pair; default BTC"),
+    exchanges: z.array(exchangeEnum).min(2).max(10).optional().describe("Exchanges to query; defaults to all 10"),
+    referenceExchange: exchangeEnum.optional().describe("Reference exchange, included in exchanges; defaults to Hyperliquid, or the first available exchange if Hyperliquid is unavailable"),
+    interval: z.enum(KLINE_INTERVALS).optional().describe("Candle interval; default 1h"),
+    limit: z.number().int().min(2).max(198).optional().describe("Number of the latest closed candle intervals; default 48"),
+    market: z.enum(["spot", "perp"]).optional().describe("Market type; defaults to Hyperliquid perpetuals and Spot on other exchanges. Use spot for Hyperliquid USDC spot pairs; perpetual candles are unavailable for Coinbase, Kraken and HTX"),
+    thresholdBps: z.number().min(0).max(10000).optional().describe("Flag absolute deviations greater than this many basis points; default 50"),
+    includeHistory: z.boolean().optional().describe("Include median, lowest and highest close for each interval; default false"),
+  },
+  READ_ONLY_NETWORK_ANNOTATIONS,
+  async (input) => {
+    try {
+      const result = await compareCrossExchangeHistory(input);
+      return result.comparableIntervals === 0 ? { isError: true as const, ...jsonResult(result) } : jsonResult(result);
+    } catch (err) {
+      return errorResult("Cross-exchange history comparison failed: " + formatExchangeError(err));
     }
   },
 );
