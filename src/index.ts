@@ -35,6 +35,7 @@ import { getExchangeStatus } from "./exchange-status.js";
 import { exportMarketSpreadsheet } from "./spreadsheet.js";
 import { CANDLESTICK_PATTERNS, getCandlestickPatterns } from "./candlestick-patterns.js";
 import { getCorrelations } from "./correlation.js";
+import { estimateSplitOrder } from "./split-order.js";
 import { compareCrossExchangeHistory } from "./cross-exchange-history.js";
 import { OPTION_EXCHANGES, compareOptions, fetchOptionsChain, fetchOptionsExpiries } from "./options.js";
 
@@ -802,6 +803,32 @@ server.tool(
       return result.succeeded === 0 ? { isError: true as const, ...jsonResult(result) } : jsonResult(result);
     } catch (err) {
       return errorResult("Market screening failed: " + formatExchangeError(err));
+    }
+  },
+);
+
+server.tool(
+  "estimate_split_order",
+  "Estimate how to split a buy or sell order across live L2 order books on Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken and HTX. Specify a base quantity or quote notional, with optional limit price, per-exchange cap and maximum number of exchanges. Compares the combined allocation with each single exchange. Dry run only; no orders are submitted. Public data, no API key required.",
+  {
+    symbol: z.string().min(1).max(50).describe("Base asset, e.g. BTC, or a spot pair such as HYPE/USDC. Hyperliquid-only symbols such as xyz:TSLA use Hyperliquid by default."),
+    side: z.enum(["buy", "sell"]).describe("Buy from asks or sell into bids"),
+    quantity: z.number().positive().optional().describe("Amount of the base asset. Specify exactly one of quantity or notional."),
+    notional: z.number().positive().optional().describe("Quote amount to spend when buying or receive when selling. Specify exactly one of quantity or notional."),
+    exchanges: z.array(exchangeEnum).min(1).max(10).optional().describe("Exchanges to include; defaults to all 10"),
+    hyperliquidMarket: z.enum(["perp", "spot"]).optional().describe("Hyperliquid perpetuals (default) or USDC Spot. Other exchanges use Spot markets."),
+    limitPrice: z.number().positive().optional().describe("Maximum buy price or minimum sell price"),
+    maxExchangeSharePercent: z.number().positive().max(100).optional().describe("Maximum percentage of the requested amount allocated to one exchange in the combined plan; default 100"),
+    maxExchanges: z.number().int().min(1).max(10).optional().describe("Maximum number of exchanges in the combined plan; default 10"),
+    maxDeviationBps: z.number().min(0).max(10000).optional().describe("Exclude books whose mid price differs from the median mid price by more than this many basis points; default 200"),
+  },
+  READ_ONLY_NETWORK_ANNOTATIONS,
+  async (input) => {
+    try {
+      const result = await estimateSplitOrder(input);
+      return result.books.length === 0 ? { isError: true as const, ...jsonResult(result) } : jsonResult(result);
+    } catch (err) {
+      return errorResult("Split order estimate failed: " + formatExchangeError(err));
     }
   },
 );

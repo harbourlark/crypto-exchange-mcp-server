@@ -27,6 +27,8 @@ npx -y crypto-exchange-mcp-server
 - `examples/technical-indicators.ts`: Runnable technical indicators comparison
 - `src/options.ts`: Options expiries, chains and comparisons across Bybit, OKX and Gate.io
 - `examples/options.ts`: Runnable options comparison
+- `src/split-order.ts`: `estimate_split_order` MCP tool and `estimateSplitOrder()` to estimate a dry-run order split across live order books on all 10 exchanges, with limit prices and allocation caps
+- `examples/split-order.ts`: Runnable split order estimate
 - `src/risk-gate.ts`: Deterministic dry-run order validation and risk checks
 
 ## Active Siebly TypeScript SDKs (all 10)

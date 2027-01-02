@@ -982,6 +982,20 @@ To compare two scans, pass the earlier scan's `snapshotId` as `previousSnapshotI
 
 Example call: `{ "minQuoteVolume": 1000000, "minExchanges": 3, "sort": "gainers", "limit": 10 }`
 
+### 24. `estimate_split_order`
+
+`estimate_split_order` merges live order books from Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken and HTX. It allocates a buy order to the lowest asks and a sell order to the highest bids. Set either `quantity` for a base-asset amount or `notional` for the quote amount to spend or receive.
+
+The result lists each exchange's quantity, notional, average price and worst consumed price. `singleExchanges` shows what each exchange would fill on its own without the per-exchange cap. Use `limitPrice`, `maxExchangeSharePercent` and `maxExchanges` to constrain the combined allocation. If the selected books cannot fill the whole order, the tool returns the unfilled amount.
+
+Hyperliquid uses perpetual markets by default. Set `hyperliquidMarket` to `spot` to use Hyperliquid USDC Spot, including Unit's spot markets for BTC (`UBTC`), ETH (`UETH`) and SOL (`USOL`). The other nine exchanges use Spot. Prices in USD, USDT and USDC are compared 1:1. Books more than 200 bps from the median mid price are excluded by default, which also excludes Hyperliquid contracts priced per 1,000 tokens when the other exchanges price single tokens. Change this threshold with `maxDeviationBps`.
+
+This is a dry run. Order books are separate snapshots, and the estimates do not apply exchange minimum order sizes or round to lot sizes. Use [find_trading_pairs](#15-find_trading_pairs) for those rules, and see [Hyperliquid order book documentation](https://docs.siebly.com/hyperliquid/). The SDKs are listed on [siebly.io](https://siebly.io) and [siebly.com](https://siebly.com).
+
+Example call: `{ "symbol": "BTC", "side": "buy", "notional": 250000, "hyperliquidMarket": "spot", "maxExchanges": 3, "maxExchangeSharePercent": 50 }`
+
+Run `npm run build && node examples/split-order.ts BTC buy 0.5` to call the function directly.
+
 ## Example prompts
 
 
