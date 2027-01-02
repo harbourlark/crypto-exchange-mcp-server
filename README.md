@@ -1068,6 +1068,16 @@ Example call: `{ "symbol": "BTC", "interval": "1d", "structure": 3, "displacemen
 
 Run `npm run build && node examples/order-blocks.ts BTC` to call the function directly. See the [crypto order blocks API guide](https://docs.siebly.com/hyperliquid/guides/crypto-order-blocks-api.html).
 
+### 32. `get_fair_value_gaps`
+
+`get_fair_value_gaps` detects bullish and bearish fair value gaps, fills and inverse fair value gaps across all 10 exchanges: Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken and HTX. By default it analyses the latest 90 closed daily candles. Coinbase does not support the 4h interval.
+
+A fair value gap is a price range between the first and third candles when the third candle trades entirely above or below the first. The tool reports how much later candles filled and tracks inverse fair value gaps after a close through the far boundary. `sharedZones` lists unfilled portions that overlap across exchanges.
+
+Example call: `{ "symbol": "BTC", "interval": "1d", "minSize": 0.1 }`
+
+Run `npm run build && node examples/fair-value-gaps.ts BTC` to call the function directly. See the [crypto fair value gap API guide](https://docs.siebly.com/hyperliquid/guides/crypto-fair-value-gaps-api.html).
+
 ## Example prompts
 
 

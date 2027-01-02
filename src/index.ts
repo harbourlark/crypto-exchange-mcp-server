@@ -43,6 +43,7 @@ import { getCrossExchangeGoldenCross } from "./golden-cross.js";
 import { getCrossExchangeMacd } from "./macd.js";
 import { getCrossExchangeSupportResistance } from "./support-resistance.js";
 import { getCrossExchangeOrderBlocks } from "./order-blocks.js";
+import { getCrossExchangeFairValueGaps } from "./fair-value-gaps.js";
 import { compareCrossExchangeHistory } from "./cross-exchange-history.js";
 import { OPTION_EXCHANGES, compareOptions, fetchOptionsChain, fetchOptionsExpiries } from "./options.js";
 
@@ -1022,7 +1023,31 @@ server.tool(
       return errorResult("Order blocks calculation failed: " + formatExchangeError(err));
     }
   },
-);async function main() {
+);server.tool(
+  "get_fair_value_gaps",
+  "Detect bullish and bearish fair value gaps, partial and full fills, and inverse fair value gaps from closed candles on Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io (gate), Coinbase, Kraken and HTX. Also returns unfilled fair value gaps that overlap across exchanges. Defaults to BTC daily candles on all 10 exchanges. Public data, no API key required.",
+  {
+    symbol: z.string().min(1).max(50).optional().describe("Asset or exchange symbol, e.g. BTC; default BTC"),
+    exchanges: z.array(exchangeEnum).min(1).max(10).optional().describe("Exchanges to query; defaults to all 10"),
+    interval: z.enum(KLINE_INTERVALS).optional().describe("Candle interval; default 1d. Coinbase does not support 4h"),
+    count: z.number().int().min(10).max(280).optional().describe("Number of closed candles to analyse (default 90)"),
+    minSize: z.number().min(0).max(10).optional().describe("Minimum gap size as a percentage of the middle candle closing price (default 0.1)"),
+    market: z.enum(["spot", "perp"]).optional().describe("Optional market type; defaults to Hyperliquid perpetuals and Spot on other exchanges"),
+    limit: z.number().int().min(1).max(50).optional().describe("Maximum fair value gap detection, fill and inversion events returned, newest first (default 10)"),
+    maxZones: z.number().int().min(1).max(50).optional().describe("Maximum fair value gaps returned per series, unfilled gaps first (default 10)"),
+    includeSeries: z.boolean().optional().describe("Include OHLC candles (default false)"),
+  },
+  READ_ONLY_NETWORK_ANNOTATIONS,
+  async (input) => {
+    try {
+      const result = await getCrossExchangeFairValueGaps(input);
+      return result.succeeded === 0 ? { isError: true as const, ...jsonResult(result) } : jsonResult(result);
+    } catch (err) {
+      return errorResult("Fair value gaps calculation failed: " + formatExchangeError(err));
+    }
+  },
+);
+async function main() {
   const transport = new StdioServerTransport();
   await server.connect(transport);
 }

@@ -6,6 +6,8 @@ All notable changes to `crypto-exchange-mcp-server` are documented here.
 
 - Added the `get_support_resistance` tool for support and resistance zones, breakouts, retests and classic pivot points across all 10 exchanges.
 
+- Added the `get_fair_value_gaps` tool for bullish and bearish fair value gaps, fills and inverse fair value gaps across all 10 exchanges.
+
 - Added the `get_order_blocks` tool for bullish and bearish order blocks, retests and breaker blocks across all 10 exchanges.
 
 - Added the `get_macd` tool for MACD crossovers, histograms and divergence across all 10 exchanges.
