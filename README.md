@@ -1078,6 +1078,16 @@ Example call: `{ "symbol": "BTC", "interval": "1d", "minSize": 0.1 }`
 
 Run `npm run build && node examples/fair-value-gaps.ts BTC` to call the function directly. See the [crypto fair value gap API guide](https://docs.siebly.com/hyperliquid/guides/crypto-fair-value-gaps-api.html).
 
+### 33. `get_head_and_shoulders`
+
+`get_head_and_shoulders` detects head and shoulders and inverse head and shoulders patterns across all 10 exchanges: Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken and HTX. By default it analyses the latest 90 closed daily candles. Coinbase does not support the 4h interval.
+
+The tool calculates the neckline from the swing points on either side of the head and tracks closing breakouts, retests, invalidations and measured-move levels. `sharedNecklineGroups` groups similar necklines across exchanges.
+
+Example call: `{ "symbol": "BTC", "interval": "1d", "shoulderTolerance": 3 }`
+
+Run `npm run build && node examples/head-and-shoulders.ts BTC` to call the function directly. See the [crypto head and shoulders pattern API guide](https://docs.siebly.com/hyperliquid/guides/crypto-head-and-shoulders-api.html).
+
 ## Example prompts
 
 
