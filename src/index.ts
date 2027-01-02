@@ -27,6 +27,7 @@ import {
 import { ALL_EXCHANGES, type ExchangeId } from "./types.js";
 import { fetchRecentTrades } from "./trades.js";
 import { INDICATORS, fetchTechnicalIndicators } from "./indicators.js";
+import { SCREENER_SORTS, screenMarkets } from "./market-screener.js";
 import { findTradingPairs } from "./trading-pairs.js";
 import { compareAssetPerformance } from "./performance.js";
 import { getVolumeProfile } from "./volume-profile.js";
@@ -768,6 +769,39 @@ server.tool(
       return result.comparableIntervals === 0 ? { isError: true as const, ...jsonResult(result) } : jsonResult(result);
     } catch (err) {
       return errorResult("Cross-exchange history comparison failed: " + formatExchangeError(err));
+    }
+  },
+);
+
+server.tool(
+  "screen_crypto_markets",
+  "Scan whole markets across Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken and HTX without specifying coins. Returns top gainers and losers, market breadth, volume, filtered markets and prices grouped by asset. Pass a returned snapshotId as previousSnapshotId to find price moves and markets that appeared, disappeared or entered or left the filters. Public data, no API key required.",
+  {
+    exchanges: z.array(exchangeEnum).min(1).max(10).optional().describe("Exchanges to scan; defaults to all 10"),
+    hyperliquidMarket: z.enum(["perp", "spot"]).optional().describe("Hyperliquid perpetuals (default) or USDC Spot markets. Other exchanges use Spot markets."),
+    includeHip3: z.boolean().optional().describe("Include Hyperliquid HIP-3 perpetuals collateralised by USDC (default false)"),
+    assets: z.array(z.string().min(1).max(50)).max(100).optional().describe("Only include these base assets, e.g. BTC or ETH"),
+    excludeAssets: z.array(z.string().min(1).max(50)).max(100).optional().describe("Base assets to exclude, e.g. stablecoins such as USDC"),
+    minQuoteVolume: z.number().min(0).optional().describe("Minimum 24-hour volume in the market's own quote currency; default 100000. Set 0 to include all volumes."),
+    minChangePercent: z.number().optional().describe("Minimum 24-hour price change in percent"),
+    maxChangePercent: z.number().optional().describe("Maximum 24-hour price change in percent"),
+    minPrice: z.number().min(0).optional().describe("Minimum price in the market's quote currency"),
+    maxPrice: z.number().min(0).optional().describe("Maximum price in the market's quote currency"),
+    maxSpreadBps: z.number().min(0).optional().describe("Maximum bid and ask spread in basis points; excludes markets without spread data"),
+    minExchanges: z.number().int().min(1).max(10).optional().describe("Minimum number of responding exchanges that list the asset; default 1"),
+    sort: z.enum(SCREENER_SORTS).optional().describe("volume (default), gainers, losers, range, spread, near-high or near-low"),
+    limit: z.number().int().min(1).max(100).optional().describe("Maximum market results and comparison changes; default 20"),
+    offset: z.number().int().min(0).max(100000).optional().describe("Number of ranked results to skip; default 0"),
+    previousSnapshotId: z.string().min(1).max(100).optional().describe("snapshotId from an earlier scan in this server process. The last 10 snapshots are kept for up to one hour."),
+    changeThresholdPercent: z.number().min(0).optional().describe("Absolute price change in percent to report between snapshots; default 5"),
+  },
+  READ_ONLY_NETWORK_ANNOTATIONS,
+  async (input) => {
+    try {
+      const result = await screenMarkets(input);
+      return result.succeeded === 0 ? { isError: true as const, ...jsonResult(result) } : jsonResult(result);
+    } catch (err) {
+      return errorResult("Market screening failed: " + formatExchangeError(err));
     }
   },
 );

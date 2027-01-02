@@ -972,6 +972,16 @@ Prices retain each market's quote currency, so deviations include differences be
 
 Example call: `{ "symbol": "BTC", "interval": "1h", "limit": 48, "market": "spot", "thresholdBps": 30, "includeHistory": true }`
 
+### 23. `screen_crypto_markets`
+
+Scans the whole market on all 10 exchanges to discover coins without supplying a watchlist: Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken and HTX. Returns market breadth (advancing, declining and unchanged markets), 24-hour volume by quote currency, top gainers and losers, a paginated list of filtered markets and a summary by asset. Hyperliquid uses perpetual markets by default, with optional USDC-collateralised HIP-3 markets, or USDC Spot markets when `hyperliquidMarket` is `spot`. The other exchanges use Spot markets.
+
+Each market must have at least 100,000 in 24-hour quote volume by default. Filter by assets, excluded assets, volume, price, 24-hour change, spread and the number of exchanges listing an asset. Sort by `volume`, `gainers`, `losers`, `range`, `spread`, `near-high` or `near-low`. Kraken's Spot ticker has no rolling 24-hour change, and Hyperliquid's bulk tickers do not include 24-hour ranges or spreads, so those fields are null.
+
+To compare two scans, pass the earlier scan's `snapshotId` as `previousSnapshotId` on the next call. The comparison reports markets that appeared or disappeared, entered or left the filters, or moved by at least `changeThresholdPercent` (default 5). Only exchanges that returned data in both scans are compared. The server keeps the latest 10 snapshots in memory for up to one hour and caches exchange data for 10 seconds. Data comes from the Siebly SDKs listed at [siebly.io](https://siebly.io) and [siebly.com](https://siebly.com). See the [market data documentation](https://docs.siebly.com/hyperliquid/).
+
+Example call: `{ "minQuoteVolume": 1000000, "minExchanges": 3, "sort": "gainers", "limit": 10 }`
+
 ## Example prompts
 
 
