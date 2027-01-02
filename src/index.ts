@@ -40,6 +40,7 @@ import { getIchimoku } from "./ichimoku.js";
 import { getCrossExchangeVwap, VWAP_MODES } from "./vwap.js";
 import { getCrossExchangeRsiDivergence, RSI_DIVERGENCE_TYPES } from "./rsi-divergence.js";
 import { getCrossExchangeGoldenCross } from "./golden-cross.js";
+import { getCrossExchangeMacd } from "./macd.js";
 import { compareCrossExchangeHistory } from "./cross-exchange-history.js";
 import { OPTION_EXCHANGES, compareOptions, fetchOptionsChain, fetchOptionsExpiries } from "./options.js";
 
@@ -939,6 +940,33 @@ server.tool(
       return result.succeeded === 0 ? { isError: true as const, ...jsonResult(result) } : jsonResult(result);
     } catch (err) {
       return errorResult("Golden cross calculation failed: " + formatExchangeError(err));
+    }
+  },
+);
+
+server.tool(
+  "get_macd",
+  "Calculate MACD, its signal line and histogram, and find signal line crosses, zero-line crosses and regular divergence from closed candles on Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io (gate), Coinbase, Kraken and HTX. Default periods are 12, 26 and 9. Defaults to BTC daily candles on all 10 exchanges. Public data, no API key required.",
+  {
+    symbol: z.string().min(1).max(50).optional().describe("Asset or exchange symbol, e.g. BTC; default BTC"),
+    exchanges: z.array(exchangeEnum).min(1).max(10).optional().describe("Exchanges to query; defaults to all 10"),
+    interval: z.enum(KLINE_INTERVALS).optional().describe("Candle interval; default 1d. Coinbase does not support 4h"),
+    count: z.number().int().min(10).max(280).optional().describe("Closed candles to analyse; default 90. Count plus slow plus signal minus 1 cannot exceed 298."),
+    fast: z.number().int().min(2).max(199).optional().describe("Fast EMA period (default 12)"),
+    slow: z.number().int().min(3).max(200).optional().describe("Slow EMA period, greater than fast (default 26)"),
+    signal: z.number().int().min(2).max(50).optional().describe("Signal line EMA period (default 9)"),
+    pivot: z.number().int().min(1).max(20).optional().describe("Candles on each side of a divergence turning point (default 5)"),
+    market: z.enum(["spot", "perp"]).optional().describe("Optional market type; defaults to Hyperliquid perpetuals and Spot on other exchanges"),
+    limit: z.number().int().min(1).max(50).optional().describe("Maximum MACD events per exchange, newest first; default 10"),
+    includeSeries: z.boolean().optional().describe("Include closing prices, MACD, signal line and histogram for each candle; default false"),
+  },
+  READ_ONLY_NETWORK_ANNOTATIONS,
+  async (input) => {
+    try {
+      const result = await getCrossExchangeMacd(input);
+      return result.succeeded === 0 ? { isError: true as const, ...jsonResult(result) } : jsonResult(result);
+    } catch (err) {
+      return errorResult("MACD calculation failed: " + formatExchangeError(err));
     }
   },
 );

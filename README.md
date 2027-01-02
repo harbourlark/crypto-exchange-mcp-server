@@ -1038,6 +1038,16 @@ Example call: `{ "symbol": "BTC", "interval": "1d", "fast": 50, "slow": 200 }`
 
 Run `npm run build && node examples/golden-cross.ts BTC` to call the function directly. See the [crypto golden cross API guide](https://docs.siebly.com/hyperliquid/guides/crypto-golden-cross-api.html).
 
+### 29. `get_macd`
+
+`get_macd` calculates MACD, its signal line and histogram across all 10 exchanges: Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken and HTX. By default it analyses the latest 90 closed daily candles using periods of 12, 26 and 9. Coinbase does not support the 4h interval.
+
+The tool returns signal line and zero-line crossings and regular bullish and bearish divergence. The `comparison` field groups exchanges by whether MACD is above, below or equal to its signal line. By default, 87 earlier candles initialise the calculation. If `count` is larger, fewer initialisation candles are downloaded to stay within 298 candles; the request fails if there is not enough room for `slow + signal - 1` earlier candles.
+
+Example call: `{ "symbol": "BTC", "interval": "1d", "fast": 12, "slow": 26, "signal": 9 }`
+
+Run `npm run build && node examples/macd.ts BTC` to call the function directly. See the [crypto MACD API guide](https://docs.siebly.com/hyperliquid/guides/crypto-macd-api.html).
+
 ## Example prompts
 
 
