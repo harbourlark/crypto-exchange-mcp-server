@@ -38,6 +38,7 @@ import { getCorrelations } from "./correlation.js";
 import { estimateSplitOrder } from "./split-order.js";
 import { getIchimoku } from "./ichimoku.js";
 import { getAdx } from "./adx.js";
+import { EVENT_TYPES, getMarketStructure } from "./market-structure.js";
 import { getCrossExchangeVwap, VWAP_MODES } from "./vwap.js";
 import { getCrossExchangeRsiDivergence, RSI_DIVERGENCE_TYPES } from "./rsi-divergence.js";
 import { getCrossExchangeGoldenCross } from "./golden-cross.js";
@@ -1222,6 +1223,33 @@ server.tool(
   },
 );
 
+
+server.tool(
+  "get_market_structure",
+  "Detect crypto market structure from closed candles across Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io (gate), Coinbase, Kraken and HTX. Returns swing highs and lows, break of structure (BOS), change of character (CHoCH), liquidity sweeps, equal highs and lows, and premium or discount ranges. Compare up to four timeframes. Defaults to BTC 1h on all 10 exchanges. Public data, no API key required.",
+  {
+    symbols: z.array(z.string().min(1).max(50)).min(1).max(10).optional().describe("Assets or exchange symbols; default [BTC]. At most 50 symbol, exchange and interval combinations"),
+    exchanges: z.array(exchangeEnum).min(1).max(10).optional().describe("Exchanges to query; defaults to all 10"),
+    intervals: z.array(z.enum(KLINE_INTERVALS)).min(1).max(4).optional().describe("Candle intervals; default [1h]. Coinbase does not support 4h"),
+    limit: z.number().int().min(10).max(299).optional().describe("Number of closed candles per market and interval; default 250"),
+    market: z.enum(["spot", "perp"]).optional().describe("Optional market type; defaults to Hyperliquid perpetuals and Spot on other exchanges"),
+    swing: z.number().int().min(1).max(20).optional().describe("Candles on each side used to confirm a swing point; default 3"),
+    breakBuffer: z.number().min(0).max(5).optional().describe("Percentage beyond a swing level required for a closing break; default 0"),
+    tolerance: z.number().min(0).max(5).optional().describe("Percentage tolerance for equal highs and equal lows; default 0.2"),
+    trend: z.enum(["bullish", "bearish", "undetermined"]).optional().describe("Return only markets with this structure"),
+    eventType: z.enum(EVENT_TYPES).optional().describe("Return only markets containing this event, and only events of this type"),
+    recentEvents: z.number().int().min(0).max(50).optional().describe("Number of recent events to return per market; default 10. Set above zero when filtering by eventType"),
+  },
+  READ_ONLY_NETWORK_ANNOTATIONS,
+  async (input) => {
+    try {
+      const result = await getMarketStructure(input);
+      return result.succeeded === 0 ? { isError: true as const, ...jsonResult(result) } : jsonResult(result);
+    } catch (err) {
+      return errorResult("Market structure calculation failed: " + formatExchangeError(err));
+    }
+  },
+);
 
 async function main() {
   const transport = new StdioServerTransport();

@@ -31,6 +31,7 @@ npx -y crypto-exchange-mcp-server
 - `examples/split-order.ts`: Runnable split order estimate
 - `src/ichimoku.ts`: `get_ichimoku_cloud` MCP tool and `getIchimoku()` to compare Ichimoku Cloud indicators across all 10 exchanges
 - `src/adx.ts`: `get_adx` MCP tool and `getAdx()` to compare ADX, +DI and -DI for multiple assets across all 10 exchanges
+- `src/market-structure.ts`: `get_market_structure` MCP tool and `getMarketStructure()` to detect BOS, CHoCH and liquidity sweeps across all 10 exchanges and multiple timeframes
 - `src/vwap.ts`: `get_vwap` MCP tool and `getCrossExchangeVwap()` to compare daily, weekly, monthly, anchored and rolling VWAP across all 10 exchanges
 - `src/rsi-divergence.ts`: `get_rsi_divergence` MCP tool and `getCrossExchangeRsiDivergence()` to detect regular and hidden RSI divergence across all 10 exchanges
 - `src/golden-cross.ts`: `get_golden_cross` MCP tool and `getCrossExchangeGoldenCross()` to detect golden crosses and death crosses across all 10 exchanges

@@ -1133,6 +1133,18 @@ Example call: `{ "symbols": ["BTC", "ETH", "SOL"], "exchanges": ["hyperliquid", 
 Run `npm run build && node examples/adx.ts BTC ETH SOL` to call the function directly.
 
 
+### 38. `get_market_structure`
+
+`get_market_structure` detects break of structure (BOS), change of character (CHoCH) and liquidity sweeps from closed candles on Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken and HTX. It also returns confirmed swing points, clusters of equal highs and equal lows, and the position of the latest close within the current premium or discount range.
+
+Pass `intervals` to compare up to four timeframes. The summary shows whether the timeframes have the same structure. Use `trend` to filter markets or `eventType` to return markets with a particular event. Each report accepts at most 50 combinations of symbols, exchanges and intervals. The analysis restarts after a missing candle. Coinbase does not support the four-hour interval in this server.
+
+Example call: `{ "symbols": ["BTC", "ETH"], "exchanges": ["hyperliquid", "binance"], "intervals": ["1h", "4h", "1d"] }`
+
+Run `npm run build && node examples/market-structure.ts BTC ETH` to call the function directly.
+
+See the [crypto market structure API guide](https://docs.siebly.com/hyperliquid/guides/crypto-market-structure-api.html) for the detection rules.
+
 ## Example prompts
 
 
