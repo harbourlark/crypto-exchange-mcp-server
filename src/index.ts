@@ -37,6 +37,7 @@ import { CANDLESTICK_PATTERNS, getCandlestickPatterns } from "./candlestick-patt
 import { getCorrelations } from "./correlation.js";
 import { estimateSplitOrder } from "./split-order.js";
 import { getIchimoku } from "./ichimoku.js";
+import { getCrossExchangeVwap, VWAP_MODES } from "./vwap.js";
 import { compareCrossExchangeHistory } from "./cross-exchange-history.js";
 import { OPTION_EXCHANGES, compareOptions, fetchOptionsChain, fetchOptionsExpiries } from "./options.js";
 
@@ -856,6 +857,32 @@ server.tool(
       return result.succeeded === 0 ? { isError: true as const, ...jsonResult(result) } : jsonResult(result);
     } catch (err) {
       return errorResult("Ichimoku calculation failed: " + formatExchangeError(err));
+    }
+  },
+);
+
+server.tool(
+  "get_vwap",
+  "Calculate daily, weekly, monthly, anchored and rolling volume-weighted average price (VWAP) with standard deviation bands and crossovers on Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io (gate), Coinbase, Kraken and HTX. Compares where each exchange's latest close is relative to VWAP. Defaults to daily BTC VWAP on all 10 exchanges. Public data, no API key required.",
+  {
+    symbol: z.string().min(1).max(50).optional().describe("Asset or exchange symbol, e.g. BTC; default BTC"),
+    exchanges: z.array(exchangeEnum).min(1).max(10).optional().describe("Exchanges to query; defaults to all 10"),
+    modes: z.array(z.enum(VWAP_MODES)).min(1).max(5).optional().describe("VWAP calculations; default daily"),
+    interval: z.enum(KLINE_INTERVALS).optional().describe("Candle interval; selected automatically if omitted. Coinbase does not support 4h"),
+    anchor: z.string().optional().describe("UTC start for anchored VWAP, e.g. 2026-12-01T00:00:00Z"),
+    window: z.number().int().min(1).max(200).optional().describe("Rolling VWAP candle count; default 20"),
+    bands: z.array(z.number().positive().max(10)).min(1).max(4).optional().describe("Standard deviation multipliers; default [1, 2]"),
+    source: z.enum(["typical", "close", "ohlc4"]).optional().describe("Candle price to weight; default typical, the average of high, low and close"),
+    market: z.enum(["spot", "perp"]).optional().describe("Optional market type; defaults to Hyperliquid perpetuals and Spot on other exchanges"),
+    history: z.number().int().min(0).max(100).optional().describe("Number of recent historical rows to include; default 0"),
+  },
+  READ_ONLY_NETWORK_ANNOTATIONS,
+  async (input) => {
+    try {
+      const result = await getCrossExchangeVwap(input);
+      return result.succeeded === 0 ? { isError: true as const, ...jsonResult(result) } : jsonResult(result);
+    } catch (err) {
+      return errorResult("VWAP calculation failed: " + formatExchangeError(err));
     }
   },
 );

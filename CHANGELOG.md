@@ -4,6 +4,8 @@ All notable changes to `crypto-exchange-mcp-server` are documented here.
 
 ## Unreleased
 
+- Added the `get_vwap` tool to compare daily, weekly, monthly, anchored and rolling VWAP, bands and crossovers across all 10 exchanges.
+
 - Added the `get_ichimoku_cloud` tool to compare Ichimoku Cloud indicators, crosses and cloud twists across all 10 exchanges.
 
 - Added the `estimate_split_order` tool to estimate dry-run buy and sell orders split across live order books on all 10 exchanges, with limit prices and per-exchange allocation caps.

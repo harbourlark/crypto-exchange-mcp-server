@@ -1008,6 +1008,16 @@ Example call: `{ "symbol": "BTC", "interval": "1h", "history": 10 }`
 
 Run `npm run build && node examples/ichimoku.ts BTC` to call the function directly.
 
+### 26. `get_vwap`
+
+`get_vwap` calculates daily, weekly, monthly, anchored and rolling VWAP across all 10 exchanges: Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken and HTX. Each exchange is calculated separately from closed candles. The result includes standard deviation bands, recent crossovers and a summary of which exchanges closed above or below their VWAP.
+
+Daily VWAP resets at 00:00 UTC, weekly VWAP on Monday and monthly VWAP on the first day of the month. If no candle has closed since a reset, the tool returns the previous completed period. For anchored VWAP, set `anchor`. The interval is chosen automatically unless you set `interval`. Set `history` to include recent values. Missing candles mark the affected calculation as partial.
+
+Example call: `{ "symbol": "BTC", "modes": ["daily", "weekly"], "history": 5 }`
+
+Run `npm run build && node examples/vwap.ts BTC` to call the function directly. See the [crypto VWAP API guide](https://docs.siebly.com/hyperliquid/guides/crypto-vwap-api.html) for the formulas.
+
 ## Example prompts
 
 
