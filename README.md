@@ -1028,6 +1028,16 @@ Example call: `{ "symbol": "BTC", "interval": "1h", "types": ["regular-bullish",
 
 Run `npm run build && node examples/rsi-divergence.ts BTC` to call the function directly. See the [crypto RSI divergence API guide](https://docs.siebly.com/hyperliquid/guides/crypto-rsi-divergence-api.html).
 
+### 28. `get_golden_cross`
+
+`get_golden_cross` detects golden crosses and death crosses between moving averages across all 10 exchanges: Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken and HTX. By default it analyses the latest 90 closed daily candles using 50-period and 200-period simple moving averages. Coinbase does not support the 4h interval.
+
+The `comparison` field groups exchanges by whether the fast average is currently above, below or equal to the slow average. Set `average` to `ema` for exponential moving averages. The number of analysed candles plus the slow period cannot exceed 298.
+
+Example call: `{ "symbol": "BTC", "interval": "1d", "fast": 50, "slow": 200 }`
+
+Run `npm run build && node examples/golden-cross.ts BTC` to call the function directly. See the [crypto golden cross API guide](https://docs.siebly.com/hyperliquid/guides/crypto-golden-cross-api.html).
+
 ## Example prompts
 
 

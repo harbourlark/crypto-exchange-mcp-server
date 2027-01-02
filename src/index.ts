@@ -39,6 +39,7 @@ import { estimateSplitOrder } from "./split-order.js";
 import { getIchimoku } from "./ichimoku.js";
 import { getCrossExchangeVwap, VWAP_MODES } from "./vwap.js";
 import { getCrossExchangeRsiDivergence, RSI_DIVERGENCE_TYPES } from "./rsi-divergence.js";
+import { getCrossExchangeGoldenCross } from "./golden-cross.js";
 import { compareCrossExchangeHistory } from "./cross-exchange-history.js";
 import { OPTION_EXCHANGES, compareOptions, fetchOptionsChain, fetchOptionsExpiries } from "./options.js";
 
@@ -912,6 +913,32 @@ server.tool(
       return result.succeeded === 0 ? { isError: true as const, ...jsonResult(result) } : jsonResult(result);
     } catch (err) {
       return errorResult("RSI divergence calculation failed: " + formatExchangeError(err));
+    }
+  },
+);
+
+server.tool(
+  "get_golden_cross",
+  "Detect golden crosses and death crosses between fast and slow moving averages (default 50 and 200) from closed candles on Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io (gate), Coinbase, Kraken and HTX. Supports SMA and EMA and compares all exchanges. Defaults to BTC daily candles on all 10 exchanges. Public data, no API key required.",
+  {
+    symbol: z.string().min(1).max(50).optional().describe("Asset or exchange symbol, e.g. BTC; default BTC"),
+    exchanges: z.array(exchangeEnum).min(1).max(10).optional().describe("Exchanges to query; defaults to all 10"),
+    interval: z.enum(KLINE_INTERVALS).optional().describe("Candle interval; default 1d. Coinbase does not support 4h"),
+    count: z.number().int().min(10).max(280).optional().describe("Closed candles to analyse; default 90. Count plus slow cannot exceed 298."),
+    fast: z.number().int().min(2).max(287).optional().describe("Fast moving average period; default 50"),
+    slow: z.number().int().min(3).max(288).optional().describe("Slow moving average period, greater than fast; default 200"),
+    average: z.enum(["sma", "ema"]).optional().describe("Simple or exponential moving averages; default sma"),
+    market: z.enum(["spot", "perp"]).optional().describe("Optional market type; defaults to Hyperliquid perpetuals and Spot on other exchanges"),
+    limit: z.number().int().min(1).max(50).optional().describe("Maximum crossovers per exchange, newest first; default 10"),
+    includeSeries: z.boolean().optional().describe("Include closing prices and both moving averages for each candle; default false"),
+  },
+  READ_ONLY_NETWORK_ANNOTATIONS,
+  async (input) => {
+    try {
+      const result = await getCrossExchangeGoldenCross(input);
+      return result.succeeded === 0 ? { isError: true as const, ...jsonResult(result) } : jsonResult(result);
+    } catch (err) {
+      return errorResult("Golden cross calculation failed: " + formatExchangeError(err));
     }
   },
 );

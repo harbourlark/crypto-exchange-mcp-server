@@ -4,6 +4,8 @@ All notable changes to `crypto-exchange-mcp-server` are documented here.
 
 ## Unreleased
 
+- Added the `get_golden_cross` tool to detect golden crosses and death crosses between moving averages across all 10 exchanges.
+
 - Added the `get_rsi_divergence` tool to detect regular and hidden bullish and bearish RSI divergence across all 10 exchanges.
 
 - Added the `get_vwap` tool to compare daily, weekly, monthly, anchored and rolling VWAP, bands and crossovers across all 10 exchanges.
