@@ -37,6 +37,7 @@ import { CANDLESTICK_PATTERNS, getCandlestickPatterns } from "./candlestick-patt
 import { getCorrelations } from "./correlation.js";
 import { estimateSplitOrder } from "./split-order.js";
 import { getIchimoku } from "./ichimoku.js";
+import { getAdx } from "./adx.js";
 import { getCrossExchangeVwap, VWAP_MODES } from "./vwap.js";
 import { getCrossExchangeRsiDivergence, RSI_DIVERGENCE_TYPES } from "./rsi-divergence.js";
 import { getCrossExchangeGoldenCross } from "./golden-cross.js";
@@ -1194,6 +1195,33 @@ server.tool(
     }
   },
 );
+
+server.tool(
+  "get_adx",
+  "Calculate ADX, +DI and -DI from closed candles for one or more symbols across Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io (gate), Coinbase, Kraken and HTX. Sort by ADX, filter by strength or direction, and return recent crossovers. Defaults to BTC 1h on all 10 exchanges. Public data, no API key required.",
+  {
+    symbols: z.array(z.string().min(1).max(50)).min(1).max(10).optional().describe("Assets or exchange symbols; default [BTC]. At most 50 symbol and exchange combinations"),
+    exchanges: z.array(exchangeEnum).min(1).max(10).optional().describe("Exchanges to query; defaults to all 10"),
+    interval: z.enum(KLINE_INTERVALS).optional().describe("Candle interval; default 1h. Coinbase does not support 4h"),
+    limit: z.number().int().min(10).max(299).optional().describe("Number of closed candles per exchange; default 250"),
+    market: z.enum(["spot", "perp"]).optional().describe("Optional market type; defaults to Hyperliquid perpetuals and Spot on other exchanges"),
+    period: z.number().int().min(2).max(100).optional().describe("ADX period; default 14"),
+    threshold: z.number().min(1).max(100).optional().describe("ADX threshold for a strong trend; default 25"),
+    minAdx: z.number().min(0).max(100).optional().describe("Return only markets whose latest ADX is at least this value"),
+    direction: z.enum(["up", "down", "neutral"]).optional().describe("Filter by the relative values of +DI and -DI"),
+    history: z.number().int().min(0).max(100).optional().describe("Number of recent historical rows to include; default 0"),
+  },
+  READ_ONLY_NETWORK_ANNOTATIONS,
+  async (input) => {
+    try {
+      const result = await getAdx(input);
+      return result.succeeded === 0 ? { isError: true as const, ...jsonResult(result) } : jsonResult(result);
+    } catch (err) {
+      return errorResult("ADX calculation failed: " + formatExchangeError(err));
+    }
+  },
+);
+
 
 async function main() {
   const transport = new StdioServerTransport();

@@ -1122,6 +1122,17 @@ The response contains separate heatmaps for USDT and USDC. Cells are sorted by l
 
 Run `npm run build && node examples/liquidation-heatmap.ts BTC` to call the function directly. See the [crypto liquidation heatmap API guide](https://docs.siebly.com/hyperliquid/guides/crypto-liquidation-heatmap-api.html) and the [Siebly SDKs](https://siebly.com/).
 
+### 37. `get_adx`
+
+`get_adx` calculates the average directional index (ADX), +DI and -DI from closed candles on Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken and HTX. ADX measures trend strength, while +DI and -DI show direction. The default is BTC with 250 closed one-hour candles and a period of 14.
+
+Pass up to 10 `symbols` to compare several assets, with at most 50 combinations of symbols and exchanges. Results are sorted by ADX from highest to lowest. Use `minAdx` and `direction` to filter them; the summary still includes every available market. Each market includes up to 10 recent directional or threshold crossings. Set `history` to return recent values for a chart. If a candle is missing, the calculation restarts after the gap. If the latest closed candle is unavailable, that market is listed under errors. Coinbase does not support the four-hour interval in this server. HTX daily candles start at 16:00 UTC in this server.
+
+Example call: `{ "symbols": ["BTC", "ETH", "SOL"], "exchanges": ["hyperliquid", "binance"], "minAdx": 25, "direction": "up" }`
+
+Run `npm run build && node examples/adx.ts BTC ETH SOL` to call the function directly.
+
+
 ## Example prompts
 
 

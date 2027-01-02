@@ -4,6 +4,8 @@ All notable changes to `crypto-exchange-mcp-server` are documented here.
 
 ## Unreleased
 
+- Added the `get_adx` tool to screen multiple assets by ADX trend strength and direction across all 10 exchanges.
+
 - Added the `get_liquidation_heatmap` tool for recorded long and short liquidations by time and price from Hyperliquid, Binance, Bybit, OKX, Bitget, Gate.io and HTX.
 
 - Added the `get_liquidity_heatmap` tool for cumulative depth charts and changes in order book liquidity across all 10 exchanges.
