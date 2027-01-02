@@ -4,6 +4,8 @@ All notable changes to `crypto-exchange-mcp-server` are documented here.
 
 ## Unreleased
 
+- Added the `get_ichimoku_cloud` tool to compare Ichimoku Cloud indicators, crosses and cloud twists across all 10 exchanges.
+
 - Added the `estimate_split_order` tool to estimate dry-run buy and sell orders split across live order books on all 10 exchanges, with limit prices and per-exchange allocation caps.
 
 - Added the `screen_crypto_markets` tool to scan whole markets, rank gainers and losers, measure market breadth and compare scans across all 10 exchanges.

@@ -36,6 +36,7 @@ import { exportMarketSpreadsheet } from "./spreadsheet.js";
 import { CANDLESTICK_PATTERNS, getCandlestickPatterns } from "./candlestick-patterns.js";
 import { getCorrelations } from "./correlation.js";
 import { estimateSplitOrder } from "./split-order.js";
+import { getIchimoku } from "./ichimoku.js";
 import { compareCrossExchangeHistory } from "./cross-exchange-history.js";
 import { OPTION_EXCHANGES, compareOptions, fetchOptionsChain, fetchOptionsExpiries } from "./options.js";
 
@@ -829,6 +830,32 @@ server.tool(
       return result.books.length === 0 ? { isError: true as const, ...jsonResult(result) } : jsonResult(result);
     } catch (err) {
       return errorResult("Split order estimate failed: " + formatExchangeError(err));
+    }
+  },
+);
+
+server.tool(
+  "get_ichimoku_cloud",
+  "Calculate Ichimoku Cloud indicators from closed candles on Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io (gate), Coinbase, Kraken and HTX. Returns conversion and base lines, current and displaced future cloud values, lagging comparison, recent crosses and twists, and a summary across exchanges. Defaults to BTC 1h on all 10 exchanges. Public data, no API key required.",
+  {
+    symbol: z.string().min(1).max(50).optional().describe("Asset or exchange symbol, e.g. BTC, HYPE or xyz:TSLA; default BTC"),
+    exchanges: z.array(exchangeEnum).min(1).max(10).optional().describe("Exchanges to query; defaults to all 10"),
+    interval: z.enum(KLINE_INTERVALS).optional().describe("Candle interval; default 1h. Coinbase does not support 4h"),
+    limit: z.number().int().min(10).max(299).optional().describe("Number of closed candles per exchange; default 250"),
+    market: z.enum(["spot", "perp"]).optional().describe("Optional market type; defaults to Hyperliquid perpetuals and Spot on other exchanges"),
+    conversionPeriod: z.number().int().min(1).max(100).optional().describe("Tenkan-sen period; default 9"),
+    basePeriod: z.number().int().min(2).max(150).optional().describe("Kijun-sen period; default 26"),
+    leadingPeriod: z.number().int().min(3).max(200).optional().describe("Senkou Span B period; default 52"),
+    displacement: z.number().int().min(1).max(99).optional().describe("Number of periods to shift cloud and lagging line; default 26"),
+    history: z.number().int().min(0).max(100).optional().describe("Number of recent historical rows to include; default 0"),
+  },
+  READ_ONLY_NETWORK_ANNOTATIONS,
+  async (input) => {
+    try {
+      const result = await getIchimoku(input);
+      return result.succeeded === 0 ? { isError: true as const, ...jsonResult(result) } : jsonResult(result);
+    } catch (err) {
+      return errorResult("Ichimoku calculation failed: " + formatExchangeError(err));
     }
   },
 );

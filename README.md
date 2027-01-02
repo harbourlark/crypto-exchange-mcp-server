@@ -996,6 +996,18 @@ Example call: `{ "symbol": "BTC", "side": "buy", "notional": 250000, "hyperliqui
 
 Run `npm run build && node examples/split-order.ts BTC buy 0.5` to call the function directly.
 
+### 25. `get_ichimoku_cloud`
+
+`get_ichimoku_cloud` compares Ichimoku Cloud indicators across all 10 exchanges: Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken and HTX. By default it reads 250 closed one-hour BTC candles. The default periods are 9 for the conversion line, 26 for the base line and 52 for leading span B. The cloud is shifted 26 periods forward and the lagging close is compared with the closing price 26 periods earlier.
+
+The result shows whether each exchange's latest close is above, inside or below its cloud. It also lists recent crosses and cloud twists, including twists in the cloud already calculated for future periods. That future cloud reuses existing values and does not predict prices. If an exchange has missing candles, the calculation starts again after the latest gap. Other exchanges still return results when one request fails. Coinbase does not support the four-hour interval in this server; use one-hour or daily candles to include Coinbase.
+
+Set `history` to include recent indicator values for a chart, and `displacement` or the period options to use different settings. See the [crypto technical indicators guide](https://docs.siebly.com/hyperliquid/guides/crypto-technical-indicators-api.html) and the SDKs on [siebly.io](https://siebly.io) and [siebly.com](https://siebly.com).
+
+Example call: `{ "symbol": "BTC", "interval": "1h", "history": 10 }`
+
+Run `npm run build && node examples/ichimoku.ts BTC` to call the function directly.
+
 ## Example prompts
 
 
