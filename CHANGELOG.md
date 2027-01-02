@@ -4,6 +4,8 @@ All notable changes to `crypto-exchange-mcp-server` are documented here.
 
 ## Unreleased
 
+- Added the `get_support_resistance` tool for support and resistance zones, breakouts, retests and classic pivot points across all 10 exchanges.
+
 - Added the `get_macd` tool for MACD crossovers, histograms and divergence across all 10 exchanges.
 
 - Added the `get_golden_cross` tool to detect golden crosses and death crosses between moving averages across all 10 exchanges.

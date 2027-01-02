@@ -1048,6 +1048,16 @@ Example call: `{ "symbol": "BTC", "interval": "1d", "fast": 12, "slow": 26, "sig
 
 Run `npm run build && node examples/macd.ts BTC` to call the function directly. See the [crypto MACD API guide](https://docs.siebly.com/hyperliquid/guides/crypto-macd-api.html).
 
+### 30. `get_support_resistance`
+
+`get_support_resistance` finds support and resistance zones across all 10 exchanges: Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken and HTX. By default it analyses the latest 90 closed daily candles. Coinbase does not support the 4h interval.
+
+A swing is confirmed by three candles on each side. Swings within 1% are grouped into zones. The result includes breakouts, breakdowns, retests and classic pivot points for the following interval. `sharedZones` lists levels found on multiple exchanges.
+
+Example call: `{ "symbol": "BTC", "interval": "1d", "pivot": 3, "tolerance": 1 }`
+
+Run `npm run build && node examples/support-resistance.ts BTC` to call the function directly. See the [crypto support and resistance API guide](https://docs.siebly.com/hyperliquid/guides/crypto-support-resistance-api.html).
+
 ## Example prompts
 
 
