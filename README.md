@@ -1018,6 +1018,16 @@ Example call: `{ "symbol": "BTC", "modes": ["daily", "weekly"], "history": 5 }`
 
 Run `npm run build && node examples/vwap.ts BTC` to call the function directly. See the [crypto VWAP API guide](https://docs.siebly.com/hyperliquid/guides/crypto-vwap-api.html) for the formulas.
 
+### 27. `get_rsi_divergence`
+
+`get_rsi_divergence` detects regular and hidden bullish and bearish RSI divergence across all 10 exchanges: Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken and HTX. It calculates Wilder's RSI separately for each exchange from closed candles. Coinbase does not support the 4h interval.
+
+Each divergence includes its confirmation time. A regular divergence is marked invalid if a later candle closes beyond the price of its second pivot. The `agreement` field groups recent matching divergences from different exchanges. Set `includeSeries` to return closing prices and RSI values for each candle.
+
+Example call: `{ "symbol": "BTC", "interval": "1h", "types": ["regular-bullish", "regular-bearish"] }`
+
+Run `npm run build && node examples/rsi-divergence.ts BTC` to call the function directly. See the [crypto RSI divergence API guide](https://docs.siebly.com/hyperliquid/guides/crypto-rsi-divergence-api.html).
+
 ## Example prompts
 
 
