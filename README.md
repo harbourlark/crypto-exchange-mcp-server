@@ -1088,6 +1088,16 @@ Example call: `{ "symbol": "BTC", "interval": "1d", "shoulderTolerance": 3 }`
 
 Run `npm run build && node examples/head-and-shoulders.ts BTC` to call the function directly. See the [crypto head and shoulders pattern API guide](https://docs.siebly.com/hyperliquid/guides/crypto-head-and-shoulders-api.html).
 
+### 34. `get_trend_lines`
+
+`get_trend_lines` draws rising trend lines through higher swing lows and falling trend lines through lower swing highs across all 10 exchanges: Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken and HTX. By default it analyses the latest 90 closed daily candles. Coinbase does not support the 4h interval.
+
+Each line includes a parallel channel and tracks touches, closing breakouts, retests and false breaks. `sharedTrendLineGroups` groups trend lines whose prices are within 1% of each other across exchanges.
+
+Example call: `{ "symbol": "BTC", "interval": "1d", "tolerance": 0.5 }`
+
+Run `npm run build && node examples/trend-lines.ts BTC` to call the function directly. See the [crypto trend lines API guide](https://docs.siebly.com/hyperliquid/guides/crypto-trend-lines-api.html).
+
 ## Example prompts
 
 
