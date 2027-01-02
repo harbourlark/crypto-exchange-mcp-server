@@ -42,6 +42,7 @@ import { getCrossExchangeRsiDivergence, RSI_DIVERGENCE_TYPES } from "./rsi-diver
 import { getCrossExchangeGoldenCross } from "./golden-cross.js";
 import { getCrossExchangeMacd } from "./macd.js";
 import { getCrossExchangeSupportResistance } from "./support-resistance.js";
+import { getCrossExchangeOrderBlocks } from "./order-blocks.js";
 import { compareCrossExchangeHistory } from "./cross-exchange-history.js";
 import { OPTION_EXCHANGES, compareOptions, fetchOptionsChain, fetchOptionsExpiries } from "./options.js";
 
@@ -997,7 +998,31 @@ server.tool(
     }
   },
 );
-async function main() {
+server.tool(
+  "get_order_blocks",
+  "Detect bullish and bearish order blocks, retests and breaker blocks from closed candles on Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io (gate), Coinbase, Kraken and HTX. Also returns active order blocks that overlap across exchanges. Defaults to BTC daily candles on all 10 exchanges. Public data, no API key required.",
+  {
+    symbol: z.string().min(1).max(50).optional().describe("Asset or exchange symbol, e.g. BTC; default BTC"),
+    exchanges: z.array(exchangeEnum).min(1).max(10).optional().describe("Exchanges to query; defaults to all 10"),
+    interval: z.enum(KLINE_INTERVALS).optional().describe("Candle interval; default 1d. Coinbase does not support 4h"),
+    count: z.number().int().min(10).max(280).optional().describe("Number of closed candles to analyse (default 90)"),
+    structure: z.number().int().min(1).max(20).optional().describe("Number of preceding candles whose high or low must be broken (default 3)"),
+    displacement: z.number().min(0.1).max(10).optional().describe("Minimum candle body as a multiple of average true range (default 1.5)"),
+    market: z.enum(["spot", "perp"]).optional().describe("Optional market type; defaults to Hyperliquid perpetuals and Spot on other exchanges"),
+    limit: z.number().int().min(1).max(50).optional().describe("Maximum order block detection, retest and invalidation events returned, newest first (default 10)"),
+    maxZones: z.number().int().min(1).max(50).optional().describe("Maximum order blocks returned per series, active blocks first (default 10)"),
+    includeSeries: z.boolean().optional().describe("Include OHLC candles (default false)"),
+  },
+  READ_ONLY_NETWORK_ANNOTATIONS,
+  async (input) => {
+    try {
+      const result = await getCrossExchangeOrderBlocks(input);
+      return result.succeeded === 0 ? { isError: true as const, ...jsonResult(result) } : jsonResult(result);
+    } catch (err) {
+      return errorResult("Order blocks calculation failed: " + formatExchangeError(err));
+    }
+  },
+);async function main() {
   const transport = new StdioServerTransport();
   await server.connect(transport);
 }

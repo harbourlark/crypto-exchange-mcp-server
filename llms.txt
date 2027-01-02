@@ -35,6 +35,7 @@ npx -y crypto-exchange-mcp-server
 - `src/golden-cross.ts`: `get_golden_cross` MCP tool and `getCrossExchangeGoldenCross()` to detect golden crosses and death crosses across all 10 exchanges
 - `src/macd.ts`: `get_macd` MCP tool and `getCrossExchangeMacd()` to calculate MACD crossovers, histograms and divergence across all 10 exchanges
 - `src/support-resistance.ts`: `get_support_resistance` MCP tool and `getCrossExchangeSupportResistance()` to find support and resistance zones, breakouts, retests and classic pivot points across all 10 exchanges
+- `src/order-blocks.ts`: `get_order_blocks` MCP tool and `getCrossExchangeOrderBlocks()` to detect bullish and bearish order blocks, retests and breaker blocks across all 10 exchanges
 - `src/risk-gate.ts`: Deterministic dry-run order validation and risk checks
 
 ## Active Siebly TypeScript SDKs (all 10)

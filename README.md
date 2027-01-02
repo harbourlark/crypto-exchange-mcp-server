@@ -1058,6 +1058,16 @@ Example call: `{ "symbol": "BTC", "interval": "1d", "pivot": 3, "tolerance": 1 }
 
 Run `npm run build && node examples/support-resistance.ts BTC` to call the function directly. See the [crypto support and resistance API guide](https://docs.siebly.com/hyperliquid/guides/crypto-support-resistance-api.html).
 
+### 31. `get_order_blocks`
+
+`get_order_blocks` detects bullish and bearish order blocks, retests and breaker blocks across all 10 exchanges: Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken and HTX. By default it analyses the latest 90 closed daily candles. Coinbase does not support the 4h interval.
+
+A large move must have a candle body of at least 1.5 times the average true range and close beyond the high or low of the previous three candles. A close through the far side of an order block turns it into a breaker block. `sharedZones` lists active order blocks that overlap across exchanges.
+
+Example call: `{ "symbol": "BTC", "interval": "1d", "structure": 3, "displacement": 1.5 }`
+
+Run `npm run build && node examples/order-blocks.ts BTC` to call the function directly. See the [crypto order blocks API guide](https://docs.siebly.com/hyperliquid/guides/crypto-order-blocks-api.html).
+
 ## Example prompts
 
 
