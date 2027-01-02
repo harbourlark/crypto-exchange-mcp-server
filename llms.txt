@@ -40,6 +40,7 @@ npx -y crypto-exchange-mcp-server
 - `src/head-and-shoulders.ts`: `get_fair_value_gaps` MCP tool and `getCrossExchangeHeadAndShoulders()` to detect head and shoulders and inverse patterns, neckline breakouts and retests across all 10 exchanges
 - `src/trend-lines.ts`: `get_trend_lines` MCP tool and `getCrossExchangeTrendLines()` to draw rising and falling trend lines and channels and detect breakouts across 10 exchanges
 - `src/liquidity-heatmap.ts`: `get_liquidity_heatmap` MCP tool and `getLiquidityHeatmap()` to sample cumulative order book depth and track liquidity changes across all 10 exchanges
+- `src/liquidation-heatmap.ts`: `get_liquidation_heatmap` MCP tool and `getLiquidationHeatmap()` to group recorded liquidations by time and price
 - `src/risk-gate.ts`: Deterministic dry-run order validation and risk checks
 
 ## Active Siebly TypeScript SDKs (all 10)

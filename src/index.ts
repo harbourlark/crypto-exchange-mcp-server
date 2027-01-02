@@ -47,6 +47,7 @@ import { getCrossExchangeFairValueGaps } from "./fair-value-gaps.js";
 import { getCrossExchangeHeadAndShoulders } from "./head-and-shoulders.js";
 import { getCrossExchangeTrendLines } from "./trend-lines.js";
 import { collectLiquidity, renderCollectedCharts } from "./liquidity-heatmap.js";
+import { exchanges, getLiquidationHeatmap } from "./liquidation-heatmap.js";
 import { compareCrossExchangeHistory } from "./cross-exchange-history.js";
 import { OPTION_EXCHANGES, compareOptions, fetchOptionsChain, fetchOptionsExpiries } from "./options.js";
 
@@ -1140,6 +1141,56 @@ server.tool(
       };
     } catch (err) {
       return errorResult("Liquidity heatmap failed: " + formatExchangeError(err));
+    }
+  },
+);
+
+server.tool(
+  "get_liquidation_heatmap",
+  "Group recorded long and short liquidations by time and price. Reads recent public history from Bitget, Gate.io and HTX by default. Optional Binance, Bybit and OKX WebSocket streams record live liquidations during the call. Hyperliquid reads liquidation fills for the supplied public wallets. Returns separate USDT and USDC heatmaps and optional SVG charts. No API key required.",
+  {
+    symbol: z.string().regex(/^[A-Za-z0-9]{1,20}$/).optional().describe("Base asset, e.g. BTC or ETH; default BTC"),
+    exchanges: z.array(z.enum(exchanges)).min(1).max(7).optional().describe("Exchanges to query; defaults to bitget, gateio and htx, plus hyperliquid when hyperliquidWallets is set"),
+    pages: z.number().int().min(1).max(5).optional().describe("History pages for Bitget, HTX and Hyperliquid; default 1"),
+    hyperliquidWallets: z.array(z.string().regex(/^0x[0-9a-fA-F]{40}$/)).min(1).max(10).optional().describe("Public Hyperliquid wallet addresses. Includes liquidations of these wallets and liquidations where they were the counterparty"),
+    seconds: z.number().int().min(1).max(30).optional().describe("Recording duration for Binance, Bybit and OKX; default 10 seconds"),
+    minutes: z.number().int().min(1).max(43200).optional().describe("Time interval in minutes; chosen automatically by default"),
+    priceStep: z.number().positive().optional().describe("Price interval; chosen automatically by default"),
+    side: z.enum(["long", "short"]).optional().describe("Only include liquidated long positions or short positions"),
+    minValue: z.number().min(0).optional().describe("Minimum value of each liquidation in its quote currency"),
+    maxCells: z.number().int().min(0).max(500).optional().describe("Maximum cells returned per currency, largest values first; default 100. Charts and totals include all cells"),
+    includeChart: z.boolean().optional().describe("Attach an SVG heatmap for each currency as an MCP resource; default false"),
+  },
+  { ...READ_ONLY_NETWORK_ANNOTATIONS, idempotentHint: false },
+  async (input, extra) => {
+    try {
+      const { data, charts } = await getLiquidationHeatmap(input, extra.signal);
+      const result = {
+        content: [
+          {
+            type: "text" as const,
+            text: JSON.stringify(data, (_key: string, value: unknown) =>
+              typeof value === "number" && Number.isFinite(value) ? Number(value.toPrecision(10)) : value),
+          },
+        ],
+      };
+      if (data.succeeded === 0) return { isError: true as const, ...result };
+      if (!charts.length) return result;
+      return {
+        content: [
+          ...result.content,
+          ...charts.map((chart) => ({
+            type: "resource" as const,
+            resource: {
+              uri: "crypto-liquidations://" + encodeURIComponent(data.symbol) + "/" + chart.currency + ".svg",
+              mimeType: "image/svg+xml",
+              text: chart.svg,
+            },
+          })),
+        ],
+      };
+    } catch (err) {
+      return errorResult("Liquidation heatmap failed: " + formatExchangeError(err));
     }
   },
 );

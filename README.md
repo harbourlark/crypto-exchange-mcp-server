@@ -1112,6 +1112,16 @@ If `bidsCoverRange` or `asksCoverRange` is false, that exchange did not return e
 
 Run `npm run build && node examples/liquidity-heatmap.ts BTC` to call the function directly. See the [crypto depth chart API guide](https://docs.siebly.com/hyperliquid/guides/crypto-depth-chart-api.html) and the [Siebly SDKs](https://siebly.io/).
 
+### 36. `get_liquidation_heatmap`
+
+`get_liquidation_heatmap` groups recorded long and short liquidations into time and price intervals. By default it reads recent public history from Bitget, Gate.io and HTX. Add `binance`, `bybit` or `okx` to `exchanges` to record live liquidation streams for up to 30 seconds. For Hyperliquid, provide one or more public addresses in `hyperliquidWallets`; the server reads liquidation fills involving those wallets from the previous 30 days. No API key is needed.
+
+Example call: `{ "symbol": "BTC", "exchanges": ["bitget", "gateio", "htx"], "pages": 2, "includeChart": true }`
+
+The response contains separate heatmaps for USDT and USDC. Cells are sorted by liquidation value, and `maxCells` limits how many are returned per currency. `includeChart` attaches an SVG of the complete heatmap. `sources` reports the number of records and any error for each exchange. The chart covers recorded events only and does not estimate future liquidation prices.
+
+Run `npm run build && node examples/liquidation-heatmap.ts BTC` to call the function directly. See the [crypto liquidation heatmap API guide](https://docs.siebly.com/hyperliquid/guides/crypto-liquidation-heatmap-api.html) and the [Siebly SDKs](https://siebly.com/).
+
 ## Example prompts
 
 
