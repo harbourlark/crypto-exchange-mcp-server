@@ -4,6 +4,8 @@ All notable changes to `crypto-exchange-mcp-server` are documented here.
 
 ## Unreleased
 
+- Added the `get_liquidity_heatmap` tool for cumulative depth charts and changes in order book liquidity across all 10 exchanges.
+
 - Added the `get_support_resistance` tool for support and resistance zones, breakouts, retests and classic pivot points across all 10 exchanges.
 
 - Added the `get_trend_lines` tool for rising and falling trend lines, channels, breakouts and retests across all 10 exchanges.

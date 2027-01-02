@@ -1098,6 +1098,20 @@ Example call: `{ "symbol": "BTC", "interval": "1d", "tolerance": 0.5 }`
 
 Run `npm run build && node examples/trend-lines.ts BTC` to call the function directly. See the [crypto trend lines API guide](https://docs.siebly.com/hyperliquid/guides/crypto-trend-lines-api.html).
 
+### 35. `get_liquidity_heatmap`
+
+`get_liquidity_heatmap` samples public order books across all 10 exchanges: Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io, Coinbase, Kraken and HTX. It reads Hyperliquid perpetuals and Spot markets on the other exchanges. No API key is needed.
+
+The default request takes three snapshots two seconds apart and includes prices within 0.1% of each exchange's midpoint. It returns cumulative depth for the five nearest price levels on each side, the spread and the order book imbalance, calculated as `(bidSize - askSize) / (bidSize + askSize)`. It also lists the three largest resting price levels on each side and the price bands where liquidity changed most between the first and last successful snapshot. To return more individual levels, increase `maxLevels` (maximum 100). Set it to `0` to omit them.
+
+Set `includeCharts` to `true` to receive two SVG files as MCP resources: the latest depth chart and a heatmap of all snapshots. The heatmap uses a fixed grid of 40 bands. `bands` changes the numerical analysis only. Set `includeSeries` to `true` to include the quantities in every band for every successful snapshot.
+
+Example call: `{ "symbol": "BTC", "exchanges": ["hyperliquid", "binance", "kraken"], "range": 0.05, "samples": 3, "includeCharts": true }`
+
+If `bidsCoverRange` or `asksCoverRange` is false, that exchange did not return enough levels to cover the selected range. Failed requests appear in `failures`, while data from other exchanges is retained. Sampling stops early and returns the collected data if another snapshot could exceed the tool's time limit.
+
+Run `npm run build && node examples/liquidity-heatmap.ts BTC` to call the function directly. See the [crypto depth chart API guide](https://docs.siebly.com/hyperliquid/guides/crypto-depth-chart-api.html) and the [Siebly SDKs](https://siebly.io/).
+
 ## Example prompts
 
 

@@ -46,6 +46,7 @@ import { getCrossExchangeOrderBlocks } from "./order-blocks.js";
 import { getCrossExchangeFairValueGaps } from "./fair-value-gaps.js";
 import { getCrossExchangeHeadAndShoulders } from "./head-and-shoulders.js";
 import { getCrossExchangeTrendLines } from "./trend-lines.js";
+import { collectLiquidity, renderCollectedCharts } from "./liquidity-heatmap.js";
 import { compareCrossExchangeHistory } from "./cross-exchange-history.js";
 import { OPTION_EXCHANGES, compareOptions, fetchOptionsChain, fetchOptionsExpiries } from "./options.js";
 
@@ -1094,6 +1095,51 @@ server.tool(
       return result.succeeded === 0 ? { isError: true as const, ...jsonResult(result) } : jsonResult(result);
     } catch (err) {
       return errorResult("Trend lines calculation failed: " + formatExchangeError(err));
+    }
+  },
+);
+
+server.tool(
+  "get_liquidity_heatmap",
+  "Sample public order books over time on Hyperliquid, Binance, Bybit, OKX, Bitget, KuCoin, Gate.io (gate), Coinbase, Kraken and HTX. Returns cumulative depth, bid and ask imbalance, the largest resting price levels, and changes in liquidity between snapshots. Optionally returns depth chart and liquidity heatmap SVG files. Defaults to BTC and three snapshots on all 10 exchanges. No API key required.",
+  {
+    symbol: z.string().min(1).max(20).optional().describe("Base asset, e.g. BTC or ETH; default BTC. Also supports kPEPE"),
+    exchanges: z.array(exchangeEnum).min(1).max(10).optional().describe("Exchanges to query; defaults to all 10"),
+    range: z.number().gt(0).max(50).optional().describe("Percentage distance on each side of the midpoint; default 0.1"),
+    samples: z.number().int().min(1).max(6).optional().describe("Number of order book snapshots; default 3"),
+    intervalSeconds: z.number().int().min(1).max(5).optional().describe("Seconds to wait after each snapshot before the next; default 2"),
+    bands: z.number().int().min(2).max(40).multipleOf(2).optional().describe("Even number of price bands, divided equally between bids and asks; default 10"),
+    maxLevels: z.number().int().min(0).max(100).optional().describe("Maximum cumulative depth levels returned per side and exchange; default 5. Use 0 to omit individual levels. Totals and charts include all levels within range"),
+    includeSeries: z.boolean().optional().describe("Include every liquidity band and its size in each snapshot; default false"),
+    includeCharts: z.boolean().optional().describe("Attach SVG depth chart and liquidity heatmap as MCP resources; default false"),
+    chartUnit: z.enum(["base", "quote"]).optional().describe("Depth chart unit: base asset (default) or quote currency"),
+  },
+  { ...READ_ONLY_NETWORK_ANNOTATIONS, idempotentHint: false },
+  async (input, extra) => {
+    try {
+      const { includeCharts, chartUnit, ...options } = input;
+      const { history, ...data } = await collectLiquidity(options, extra.signal);
+      const result = { content: [{ type: "text" as const, text: JSON.stringify(data, (_key: string, value: unknown) => typeof value === "number" && Number.isFinite(value) ? Number(value.toPrecision(10)) : value) }] };
+      if (data.succeeded === 0) return { isError: true as const, ...result };
+      if (!includeCharts) return result;
+      const charts = renderCollectedCharts(history, chartUnit ?? "base");
+      if (!charts) return result;
+      const asset = encodeURIComponent(data.symbol);
+      return {
+        content: [
+          ...result.content,
+          {
+            type: "resource" as const,
+            resource: { uri: "crypto-depth://liquidity/" + asset + "/depth.svg", mimeType: "image/svg+xml", text: charts.depth },
+          },
+          {
+            type: "resource" as const,
+            resource: { uri: "crypto-depth://liquidity/" + asset + "/heatmap.svg", mimeType: "image/svg+xml", text: charts.heatmap },
+          },
+        ],
+      };
+    } catch (err) {
+      return errorResult("Liquidity heatmap failed: " + formatExchangeError(err));
     }
   },
 );
